@@ -25,6 +25,9 @@ public:
     ~NMQDialog() override;
 
     QWidget *client() const { return client_; }
+    // Qt 2 QWidget::setBackgroundPixmap: a picture painted (tiled) over the client area,
+    // under its widgets (the vendor dialogs paint their background picture).
+    void setBackgroundPixmap(const QPixmap &pm);
     NMTitleBar *titleBarWidget() const { return bar_; }
     void setClientSize(int w, int h);
     QSize clientSize() const;
@@ -41,6 +44,7 @@ private:
     NMTitleBar *bar_ = nullptr;
     QWidget *client_ = nullptr;
     bool placed_ = false;
+    QPixmap bgPixmap;
 };
 
 #endif

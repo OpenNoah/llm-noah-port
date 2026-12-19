@@ -21,6 +21,12 @@ NMQDialog::NMQDialog(QWidget *parent, bool modal, Qt::WindowFlags f)
 
 NMQDialog::~NMQDialog() = default;
 
+void NMQDialog::setBackgroundPixmap(const QPixmap &pm)
+{
+    bgPixmap = pm;
+    client_->update();
+}
+
 void NMQDialog::setClientSize(int w, int h)
 {
     setFixedSize(w + BorderLeft + BorderRight, h + BorderTop + NMTitleBar::TitleHeight + BorderBottom);
@@ -43,6 +49,11 @@ void NMQDialog::paintEvent(QPaintEvent *)
     QPainter p(this);
     const Noah::ThemeColors &c = Noah::themeColors();
     p.fillRect(rect(), c.selectBackground);
+    // The client area's background picture (Qt 2 QWidget::setBackgroundPixmap), tiled.
+    if (!bgPixmap.isNull()) {
+        const QRect r = client_->geometry();
+        p.drawTiledPixmap(r, bgPixmap, r.topLeft());
+    }
     p.setPen(c.foreground);
     p.drawRect(rect().adjusted(0, 0, -1, -1));
 }
