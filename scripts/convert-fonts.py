@@ -5,7 +5,8 @@ The device's Qt/Embedded fontdir (/mnt/ProgFS/qt-2.3.10/lib/fonts) lists nine BD
 family "noah", 12/16/24 pixels, regular/bold/italic (public-domain ISAS Chinese character
 set; the .qpf files next to them are pre-rendered copies). All nine carry the same XLFD
 properties (FAMILY_NAME "Chinese Character", WEIGHT_NAME "Medium"), so a modern font
-database would merge them; this script sets FAMILY_NAME "Noah", the weight and the slant
+database would merge them; this script sets FAMILY_NAME "No12"/"No16"/"No24" (one family per size: FreeType keeps a
+single bitmap strike per family), the weight and the slant
 from the fontdir entry (plus CHARSET_ENCODING, see below) and the font metrics Qt/Embedded
 2.3 derives (below), leaves the glyphs untouched, and writes <name>.pcf.gz with bdftopcf +
 gzip.
@@ -55,15 +56,15 @@ def patch(text, weight, slant, size):
         elif ln.startswith("FONT_DESCENT "):
             ln = "FONT_DESCENT %d" % (descent + 1)
         if ln.startswith("FONT "):
-            ln = "FONT -ISAS-Noah-%s-%s-Normal--%d-%d-75-75-C-0-ISO10646-1" % (
-                weight, slant, size, size * 10)
+            ln = "FONT -ISAS-No%d-%s-%s-Normal--%d-%d-75-75-C-0-ISO10646-1" % (
+                size, weight, slant, size, size * 10)
         out.append(ln)
     # (No PIXEL_SIZE: FreeType then rejects the 24-pixel font, whose bounding box is 26
     # lines high; without it the size comes from the XLFD name and the font ascent.)
     # CHARSET_ENCODING "1": FreeType's PCF driver gives the font a Unicode charmap only when
     # both CHARSET_REGISTRY and CHARSET_ENCODING are present. FOUNDRY is dropped so that the
-    # family name is "Noah" (FreeType prefixes the foundry otherwise).
-    props = ['FAMILY_NAME "Noah"', 'WEIGHT_NAME "%s"' % weight, 'SLANT "%s"' % slant,
+    # family name is "No<size>" (FreeType prefixes the foundry otherwise).
+    props = ['FAMILY_NAME "No%d"' % size, 'WEIGHT_NAME "%s"' % weight, 'SLANT "%s"' % slant,
              'CHARSET_ENCODING "1"']
     text = "\n".join(out) + "\n".join(props) + "\n" + sep + body
     m = re.search(r"^STARTPROPERTIES (\d+)$", text, re.M)

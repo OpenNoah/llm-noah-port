@@ -81,7 +81,7 @@ bool loadDeviceFonts()
         if (id >= 0)
             state = 1;
     }
-    if (state == 1 && !QFontDatabase::families().contains(QStringLiteral("Noah")))
+    if (state == 1 && !QFontDatabase::families().contains(QStringLiteral("No16")))
         state = 0;
     if (state == 0)
         qCWarning(lcFonts) << "no device fonts loaded from" << dir << "; using host fonts";
@@ -188,14 +188,16 @@ QFont deviceFont(const QString &family, int pointSize, int weight, bool italic)
     const Candidate *c = matchFont(family, deci, weight, italic);
     QFont f;
     if (c->kind == NoahFont && loadDeviceFonts()) {
-        f = QFont(QStringLiteral("Noah"));
+        // One family per size ("No12", "No16", "No24"): FreeType keeps one bitmap strike per family.
+        const QString noah = QStringLiteral("No%1").arg(c->pointSize / 10);
+        f = QFont(noah);
         f.setPixelSize(c->pointSize / 10);
         f.setWeight(c->weight >= 75 ? QFont::Bold : QFont::Normal);
         f.setItalic(c->italic);
         // The device glyphs only; characters missing from them fall back to the host CJK
         // face through Qt's font merging.
         f.setStyleStrategy(QFont::PreferBitmap);
-        f.setFamilies({ QStringLiteral("Noah"), fontFamily() });
+        f.setFamilies({ noah, fontFamily() });
         qCDebug(lcFonts) << family << pointSize << weight << italic << "-> noah" << c->pointSize / 10
                          << c->weight << c->italic << (c->qpf ? "qpf" : "bdf");
         return f;
