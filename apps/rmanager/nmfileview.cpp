@@ -19,6 +19,7 @@
 #include "noahpaths.h"
 
 #include <QApplication>
+#include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -28,6 +29,8 @@
 #include <QPainter>
 #include <QProcess>
 #include <QSettings>
+#include <QStorageInfo>
+#include <algorithm>
 #include <QShowEvent>
 #include <QStyledItemDelegate>
 
@@ -39,7 +42,7 @@ namespace {
 class RowDelegate : public QStyledItemDelegate
 {
 public:
-    explicit RowDelegate(QListWidget *view) : m_view(view) {}
+    explicit RowDelegate(NMFileView *view) : m_view(view) {}
 
     void paint(QPainter *painter, const QStyleOptionViewItem &option,
                const QModelIndex &index) const override
@@ -58,13 +61,23 @@ public:
         if (!icon.isNull())
             icon.paint(painter, QRect(option.rect.left() + 2, cy - 8, 16, 16));
 
+        const int cols = m_view->columnCount();
+        const int sizeW = 60;
+        const int availW = cols == 3 ? 66 : 0;
         const QString size = index.data(Qt::UserRole + 1).toString();
-        const QRect sizeRect(option.rect.right() - 66, option.rect.top(), 60,
+        const QString avail = index.data(Qt::UserRole + 2).toString();
+        const QRect sizeRect(option.rect.right() - sizeW - availW - 4, option.rect.top(), sizeW,
                              option.rect.height());
         painter->drawText(sizeRect, Qt::AlignVCenter | Qt::AlignRight, size);
+        if (cols == 3) {
+            const QRect availRect(option.rect.right() - availW, option.rect.top(), availW - 4,
+                                  option.rect.height());
+            painter->drawText(availRect, Qt::AlignVCenter | Qt::AlignRight, avail);
+        }
 
         const QRect nameRect(option.rect.left() + 22, option.rect.top(),
-                             option.rect.width() - 22 - 70, option.rect.height());
+                             option.rect.width() - 22 - sizeW - availW - 8,
+                             option.rect.height());
         painter->drawText(nameRect, Qt::AlignVCenter | Qt::AlignLeft,
                           fm.elidedText(index.data(Qt::DisplayRole).toString(), Qt::ElideRight,
                                         nameRect.width()));
@@ -77,7 +90,7 @@ public:
     }
 
 private:
-    QListWidget *m_view;
+    NMFileView *m_view;
 };
 
 // The vendor's prompts: a QMessageBox::warning with 是/否 or 确定 button texts (Qt 2 codes;
@@ -134,40 +147,53 @@ void NMFileView::setDir(const QString &dir)
 
 void NMFileView::generateDir(const QString &dir)
 {
-    // The vendor accepted only the storage roots (/mnt/mmc, /mnt/UsrDisk); the port accepts
-    // $HOME and everything under it.
     const QString home = QDir::homePath();
-    QString path = dir;
-    if (!path.startsWith(home) && path != home)
-        path = home;
-
-    QDir d(path);
-    if (!d.exists() || !d.isReadable())
-        return;
-
-    m_currentDir = d.canonicalPath();
     clear();
 
-    // ".." (not at the home root).
-    if (m_currentDir != home) {
-        const QFileInfo up(m_currentDir + QStringLiteral("/.."));
-        auto *item = new NMFileItem(this, up);
-        item->setText(QStringLiteral(".."));
-        item->setData(Qt::UserRole + 1, QString());
-        item->setIcon(NMFileTypeIconSet::Instance()->icon(QStringLiteral("UPDIRECT")));
-        addItem(item);
+    if (dir == storageRoot()) {
+        // The storage root: the list of disks. The vendor showed /mnt/UsrDisk (and the SD
+        // card); the port has the single local disk, $HOME, with its total and available
+        // size.
+        m_atRoot = true;
+        m_currentDir = storageRoot();
+        QStorageInfo info(home);
+        const double total = info.isValid() ? double(info.bytesTotal()) : 0.0;
+        const double avail = info.isValid() ? double(info.bytesAvailable()) : 0.0;
+        addItem(new NMFileItem(this, QCoreApplication::translate("QObject", "local"), total, avail));
+        emit headersChanged();
+    } else {
+        m_atRoot = false;
+        QString path = dir;
+        if (!path.startsWith(home) && path != home)
+            path = home;
+        QDir d(path);
+        if (!d.exists() || !d.isReadable())
+            return;
+        m_currentDir = d.canonicalPath();
+
+        // ".." (up; from $HOME to the storage root).
+        {
+            const QFileInfo up(m_currentDir + QStringLiteral("/.."));
+            auto *item = new NMFileItem(this, up);
+            item->setText(QStringLiteral(".."));
+            item->setData(Qt::UserRole + 1, QString());
+            item->setIcon(NMFileTypeIconSet::Instance()->icon(QStringLiteral("UPDIRECT")));
+            addItem(item);
+        }
+
+        const QDir::Filters filters =
+            QDir::Dirs | QDir::Files | (m_showHidden ? QDir::Hidden : QFlags<QDir::Filter>());
+        const QFileInfoList list =
+            d.entryInfoList(filters | QDir::NoDotAndDotDot, { QDir::Name, QDir::DirsFirst });
+        for (const QFileInfo &fi : list) {
+            if (!m_showSymlinks && fi.isSymLink())
+                continue;
+            addItem(new NMFileItem(this, fi));
+        }
+        emit headersChanged();
     }
 
-    const QDir::Filters filters =
-        QDir::Dirs | QDir::Files | (m_showHidden ? QDir::Hidden : QFlags<QDir::Filter>());
-    const QFileInfoList list =
-        d.entryInfoList(filters | QDir::NoDotAndDotDot, { QDir::Name, QDir::DirsFirst });
-    for (const QFileInfo &fi : list) {
-        if (!m_showSymlinks && fi.isSymLink())
-            continue;
-        addItem(new NMFileItem(this, fi));
-    }
-
+    sortItems(m_sortColumn, m_sortAscending);
     // The first entry is selected (the vendor selects firstChild() unconditionally).
     if (count() > 0) {
         setCurrentRow(0);
@@ -175,6 +201,68 @@ void NMFileView::generateDir(const QString &dir)
     }
     emit dirChanged();
     currentItemChanged();
+}
+
+QStringList NMFileView::columnHeaders() const
+{
+    QStringList h;
+    h << tr("Name");
+    if (m_atRoot) {
+        h << tr("TotalSize");
+        h << tr("UsableSize");
+    } else {
+        h << tr("Size");
+    }
+    return h;
+}
+
+void NMFileView::sortByColumn(int column)
+{
+    if (column == m_sortColumn)
+        m_sortAscending = !m_sortAscending;
+    else {
+        m_sortColumn = column;
+        m_sortAscending = true;
+    }
+    sortItems(m_sortColumn, m_sortAscending);
+}
+
+void NMFileView::sortItems(int column, bool ascending)
+{
+    // Directories (and the disk / ".." rows) first, then by the column's value.
+    QList<QListWidgetItem *> items;
+    for (int i = 0; i < count(); ++i)
+        items.append(item(i));
+    std::stable_sort(items.begin(), items.end(),
+                     [column, ascending, this](QListWidgetItem *a, QListWidgetItem *b) {
+                         auto *fa = dynamic_cast<NMFileItem *>(a);
+                         auto *fb = dynamic_cast<NMFileItem *>(b);
+                         const bool da = fa && (fa->isDir() || fa->isDisk());
+                         const bool db = fb && (fb->isDir() || fb->isDisk());
+                         if (da != db)
+                             return da;   // dirs first
+                         const bool upa = a->text() == QStringLiteral("..");
+                         const bool upb = b->text() == QStringLiteral("..");
+                         if (upa != upb)
+                             return upa;
+                         int cmp = 0;
+                         if (column == 0) {
+                             cmp = QString::localeAwareCompare(a->text(), b->text());
+                         } else {
+                             const QString sa = a->data(column == 1 ? Qt::UserRole + 1
+                                                                    : Qt::UserRole + 2)
+                                                  .toString();
+                             const QString sb = b->data(column == 1 ? Qt::UserRole + 1
+                                                                    : Qt::UserRole + 2)
+                                                  .toString();
+                             cmp = sa.trimmed().compare(sb.trimmed(), Qt::CaseInsensitive);
+                         }
+                         return ascending ? cmp < 0 : cmp > 0;
+                     });
+    for (QListWidgetItem *it : items) {
+        takeItem(row(it));
+        addItem(it);
+    }
 }
 
 void NMFileView::updateDir()
@@ -226,9 +314,13 @@ void NMFileView::itemClicked(QListWidgetItem *item)
         return;
     }
     auto *fi = static_cast<NMFileItem *>(item);
-    // ".." navigates immediately (the vendor also did so for the storage roots).
+    // The disk row and ".." navigate immediately (the vendor did so for the storage roots).
+    if (fi->isDisk()) {
+        setDir(QDir::homePath());
+        return;
+    }
     if (fi->isDir() && item->text() == QStringLiteral("..")) {
-        setDir(fi->getFilePath());
+        setDir(m_currentDir == QDir::homePath() ? storageRoot() : fi->getFilePath());
         return;
     }
     m_pLastClicked = item;
@@ -239,7 +331,11 @@ void NMFileView::itemDoubleClicked(QListWidgetItem *item)
     if (!item)
         return;
     auto *fi = static_cast<NMFileItem *>(item);
-    if (fi->isDir()) {
+    if (fi->isDisk()) {
+        setDir(QDir::homePath());
+    } else if (fi->isDir() && item->text() == QStringLiteral("..")) {
+        setDir(m_currentDir == QDir::homePath() ? storageRoot() : fi->getFilePath());
+    } else if (fi->isDir()) {
         setDir(fi->getFilePath());
     } else {
         if (launchFile(fi->getFilePath()) != -1)
@@ -253,8 +349,8 @@ void NMFileView::itemDoubleClicked(QListWidgetItem *item)
 void NMFileView::currentItemChanged()
 {
     int state;
-    if (m_currentDir == QDir::homePath())
-        state = 1;                      // at the storage root
+    if (m_atRoot)
+        state = 1;                      // at the storage root: every action off
     else {
         QListWidgetItem *item = currentItem();
         if (!item)

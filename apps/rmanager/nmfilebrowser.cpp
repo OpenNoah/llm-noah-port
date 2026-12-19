@@ -10,6 +10,8 @@
 
 #include "nmfiletypeiconset.h"
 #include "nmfileview.h"
+#include "nmhelpbrowser.h"
+#include "nmtitlebar.h"
 #include "nmmessagebox.h"
 
 namespace {
@@ -51,7 +53,7 @@ int warnOk(QWidget *parent, const QString &caption, const QString &text)
 NMFileBrowser::NMFileBrowser(QWidget *parent)
     : NMQDialog(parent, false)
 {
-    init(QDir::currentPath());
+    init(NMFileView::storageRoot());
 }
 
 NMFileBrowser::~NMFileBrowser() = default;
@@ -82,8 +84,25 @@ void NMFileBrowser::init(const QString &dir)
     m_pPathShift = new NMShiftLabel(zone);
     m_pPathShift->setGeometry(26, 2, 290, 20);
 
+    // The vendor's QListView shows a column header (文件名 / 大小 / 可用大小); NMFileHeader
+    // draws it above the list.
+    m_pHeader = new NMFileHeader(client());
+    m_pHeader->setGeometry(0, 24, 320, NMFileHeader::Height);
     fileView = new NMFileView(dir, client(), hidden, symlinks, false);
-    fileView->setGeometry(0, 24, 320, 190);
+    fileView->setGeometry(0, 24 + NMFileHeader::Height, 320, 190 - NMFileHeader::Height);
+    connect(m_pHeader, &NMFileHeader::clicked, fileView, &NMFileView::sortByColumn);
+    connect(fileView, &NMFileView::headersChanged, this, [this] {
+        m_pHeader->setColumns(fileView->columnHeaders());
+        m_pHeader->setSortColumn(fileView->sortColumn(), fileView->sortAscending());
+    });
+    m_pHeader->setColumns(fileView->columnHeaders());
+    m_pHeader->setSortColumn(fileView->sortColumn(), fileView->sortAscending());
+
+    // The vendor window has context help (the "?" title-bar button).
+    titleBarWidget()->setHelpVisible(true);
+    connect(titleBarWidget(), &NMTitleBar::helpClicked, this, [this] {
+        NMHelpBrowser::showHelp(Noah::helpFile(QStringLiteral("rmanager"), objectName()), this);
+    });
 
     connect(fileView, &NMFileView::endDeleting, this, &NMFileBrowser::hideTip);
     connect(fileView, &NMFileView::endPasting, this, &NMFileBrowser::hideTip);
@@ -245,8 +264,11 @@ void NMFileBrowser::updateDirMenu()
     const QString home = QDir::homePath();
     QString text;
     QString iconName;
-    if (cd == home) {
+    if (fileView->atStorageRoot()) {
         text = tr("My Disks");
+        iconName = QStringLiteral("LOCAL");
+    } else if (cd == home) {
+        text = tr("local:");
         iconName = QStringLiteral("LOCAL");
     } else if (cd.startsWith(home)) {
         text = tr("local:") + cd.mid(home.length());

@@ -9,6 +9,7 @@
 #ifndef RMANAGER_NMFILEBROWSER_H
 #define RMANAGER_NMFILEBROWSER_H
 
+#include "nmfileheader.h"
 #include "nmqdialog.h"
 #include "nmtreattype.h"
 
@@ -51,6 +52,7 @@ private:
     void init(const QString &dir);
 
     NMFileView *fileView = nullptr;
+    NMFileHeader *m_pHeader = nullptr;
     NMShiftLabel *m_pPathShift = nullptr;
     QLabel *m_pIcon = nullptr;
     QLabel *m_pTip = nullptr;

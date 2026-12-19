@@ -37,13 +37,13 @@ QPixmap NMFileTypeIconSet::icon(const QString &name)
         QString rel = cfg.value(QStringLiteral("FileTypeIcon/") + key.toUpper(),
                                  QStringLiteral("pics/np1000/filetype/%1.png").arg(key.toLower()))
                         .toString();
-        QString path = Noah::qpeDir() + rel;
+        QString path = Noah::qpeDir() + QStringLiteral("/") + rel;
         pm = new QPixmap(path);
         if (pm->isNull()) {
             rel = cfg.value(QStringLiteral("FileTypeIcon/UNKNOWN"),
                             QStringLiteral("pics/np1000/filetype/unknown.png"))
                    .toString();
-            pm = new QPixmap(Noah::qpeDir() + rel);
+            pm = new QPixmap(Noah::qpeDir() + QStringLiteral("/") + rel);
         }
         m_cache.insert(key, pm);
     }

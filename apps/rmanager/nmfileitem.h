@@ -19,12 +19,16 @@ class NMFileItem : public QListWidgetItem
 {
 public:
     NMFileItem(QListWidget *parent, const QFileInfo &fi);
+    // A storage-disk row (the vendor's /mnt/UsrDisk entry): shows total and available size
+    // in the two size columns instead of the file's own size.
+    NMFileItem(QListWidget *parent, const QString &name, double total, double avail);
 
     QString getFilePath() const { return m_fi.filePath(); }
     QString getFileName() const { return m_fi.fileName(); }
     QString getFileType();
     quint64 getFileSize() const;
     bool isDir() const { return m_fi.isDir(); }
+    bool isDisk() const { return m_isDisk; }
     bool isExecutable() const { return m_fi.isExecutable(); }
 
     // Renames the file (the vendor's NMFileItem::rename): an empty name, the characters
@@ -40,6 +44,7 @@ public:
 
 private:
     QFileInfo m_fi;
+    bool m_isDisk = false;
 };
 
 #endif // RMANAGER_NMFILEITEM_H

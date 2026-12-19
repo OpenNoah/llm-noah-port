@@ -32,6 +32,15 @@ int warnOk(QWidget *parent, const QString &caption, const QString &text)
 #include <QDir>
 #include <QFile>
 
+NMFileItem::NMFileItem(QListWidget *parent, const QString &name, double total, double avail)
+    : QListWidgetItem(parent), m_isDisk(true)
+{
+    setText(name);
+    setData(Qt::UserRole + 1, sizeString(total) + QStringLiteral(" "));
+    setData(Qt::UserRole + 2, sizeString(avail) + QStringLiteral(" "));
+    setIcon(NMFileTypeIconSet::Instance()->icon(QStringLiteral("LOCAL")));
+}
+
 NMFileItem::NMFileItem(QListWidget *parent, const QFileInfo &fi)
     : QListWidgetItem(parent), m_fi(fi)
 {

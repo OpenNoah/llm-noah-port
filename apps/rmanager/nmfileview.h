@@ -34,6 +34,18 @@ public:
     QStringList history() const { return m_dirHistory; }
     void generateDir(const QString &dir);
 
+    // The column model: three columns (name, size, available) at the storage root, two
+    // (name, size) elsewhere, as the vendor's QListView.
+    int columnCount() const { return m_atRoot ? 3 : 2; }
+    int sortColumn() const { return m_sortColumn; }
+    bool sortAscending() const { return m_sortAscending; }
+    QStringList columnHeaders() const;
+    void sortByColumn(int column);
+
+    // The vendor's storage root: the list of disks (here: the single local disk, $HOME).
+    static QString storageRoot() { return QStringLiteral("/__storage__"); }
+    bool atStorageRoot() const { return m_atRoot; }
+
     void setShowHidden(bool hidden) { m_showHidden = hidden; }
     void setShowSymlinks(bool symlinks) { m_showSymlinks = symlinks; }
     void setShowThumbnails(bool thumbnails) { m_showThumbnails = thumbnails; }
@@ -69,6 +81,7 @@ protected slots:
     void currentItemChanged();
 
 signals:
+    void headersChanged();
     void endPasting();
     void endDeleting();
     void dirChanged();
@@ -86,8 +99,8 @@ private slots:
     void treatFileChanged(E_TreatType type, const QString &path);
 
 private:
-    void openItem(NMFileItem *item);
     int launchFile(const QString &path);
+    void sortItems(int column, bool ascending);
 
     bool m_enSearch = true;
     bool m_enDelete = false;
@@ -111,6 +124,9 @@ private:
     QString m_clipPath;
     int m_pasteMode = 0;   // 0 none, 1 cut, 2 copy
     int m_selState = 3;    // 0 ".." selected, 1 at the root, 2 a file, 3 none
+    bool m_atRoot = false;
+    int m_sortColumn = 0;
+    bool m_sortAscending = true;
 };
 
 #endif // RMANAGER_NMFILEVIEW_H
