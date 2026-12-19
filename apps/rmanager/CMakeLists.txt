@@ -4,6 +4,7 @@
 # the search result window).
 add_library(rmanagerui STATIC
     nmfilebrowser.cpp nmfilebrowser.h
+    rmcommon.cpp rmcommon.h
     nmfileheader.cpp nmfileheader.h
     nmfileview.cpp nmfileview.h
     nmfileitem.cpp nmfileitem.h

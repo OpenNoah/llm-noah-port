@@ -7,6 +7,7 @@
 #include "nmmessagebox.h"
 #include "nmresultitem.h"
 #include "noahpaths.h"
+#include "rmcommon.h"
 
 #include <QKeyEvent>
 #include <QShowEvent>
@@ -115,7 +116,7 @@ void NMResultView::itemDoubleClicked(QListWidgetItem *item)
     if (ri->isDir()) {
         emit clickDirItem(ri->getFilePath());
     } else {
-        if (launchFile(ri->getFilePath()) != -1)
+        if (Rm::launchFile(ri->getFilePath()) != -1)
             return;
         NMMessageBox mb(QString::fromUtf8("\xe6\x8f\x90\xe7\xa4\xba\xe4\xbf\xa1\xe6\x81\xaf"),   // 提示信息
                         QString::fromUtf8("\xe6\xad\xa4\xe6\x96\x87\xe4\xbb\xb6\xe5\x9c\xa8\xe6\xad\xa4"
@@ -144,32 +145,19 @@ void NMResultView::copy()
 
 void NMResultView::del()
 {
+    // The vendor (0x439130): only the selected entry is removed (rm -rf) and its row taken
+    // out of the list; on failure endDeleting(), the warning, then endDeleting() again.
     QListWidgetItem *item = currentItem();
-    if (!item) {
+    if (!item || !item->isSelected()) {
         emit endDeleting();
         return;
     }
     const QString path = static_cast<NMResultItem *>(item)->getFilePath();
-    if (!QDir().remove(path)) {
+    if (!Rm::removePath(path)) {
         emit endDeleting();
-        NMMessageBox::warning(this, tr("Delete"), tr("Delete failed!"), NMMessageBox::Ok);
-        emit endDeleting();
-        return;
+        Rm::warnOk(this, tr("Delete"), tr("Delete failed!"));
+    } else {
+        delete item;
     }
     emit endDeleting();
-}
-
-int NMResultView::launchFile(const QString &path)
-{
-    QSettings cfg(Noah::qpeDir() + QStringLiteral("/apps/resourcemanager.app"),
-                  QSettings::IniFormat);
-    const QString app = cfg.value(QStringLiteral("MineType/")
-                                  + NMResultItem(this, QFileInfo(path)).getFileType().toLower()).toString();
-    if (app.isEmpty())
-        return -1;
-    const QString exe = Noah::qpeDir() + app;
-    if (!QFile::exists(exe))
-        return -1;
-    QProcess::startDetached(exe, { path });
-    return 0;
 }

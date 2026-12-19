@@ -8,27 +8,10 @@
 #include "nmmessagebox.h"
 #include "nmresultview.h"
 
-namespace {
+#include "rmcommon.h"
 
-// The vendor's yes/no prompt: a QMessageBox::warning with 是/否 button texts (Qt 2 codes;
-// NMMessageBox returns the code of the clicked button).
-int askYesNo(QWidget *parent, const QString &caption, const QString &text)
-{
-    NMMessageBox mb(caption, text, NMMessageBox::Warning, NMMessageBox::Yes, NMMessageBox::No, 0,
-                    parent, true);
-    mb.setButtonText(NMMessageBox::Yes, QString::fromUtf8("\xe6\x98\xaf"));   // 是
-    mb.setButtonText(NMMessageBox::No, QString::fromUtf8("\xe5\x90\xa6"));    // 否
-    return mb.exec();
-}
-
-int warnOk(QWidget *parent, const QString &caption, const QString &text)
-{
-    NMMessageBox mb(caption, text, NMMessageBox::Warning, NMMessageBox::Ok, 0, 0, parent, true);
-    mb.setButtonText(NMMessageBox::Ok, QString::fromUtf8("\xe7\xa1\xae\xe5\xae\x9a"));   // 确定
-    return mb.exec();
-}
-
-} // namespace
+using Rm::askYesNo;
+using Rm::warnOk;
 
 #include "noahpaths.h"
 
@@ -159,7 +142,7 @@ void NMSearchResult::ButtonClicked(WindowDecorationInterface::Button button)
             break;
         if (askYesNo(this, QString::fromUtf8("\xe5\x88\xa0\xe9\x99\xa4"),                 // 删除
                      QString::fromUtf8("\xe7\xa1\xae\xe5\xae\x9a\xe5\x88\xa0\xe9\x99\xa4?"))   // 确定删除?
-            != NMMessageBox::Yes) {
+            == NMMessageBox::Yes) {
             showTip(QString::fromUtf8("\xe5\x88\xa0\xe9\x99\xa4\xe4\xb8\xad...\n\xe8\xaf\xb7\xe7\xa8\x8d"
                                        "\xe5\x80\x99.."));                                                // 删除中...\n请稍候..
             QTimer::singleShot(0, m_pView, &NMResultView::del);

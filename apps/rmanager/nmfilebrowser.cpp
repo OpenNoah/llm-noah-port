@@ -1,9 +1,9 @@
 /*
  * NMFileBrowser -- see nmfilebrowser.h.
  *
- * The path line shows the current directory: "My Disks" at the storage root ($HOME), else
- * "local:" plus the path below it (the vendor's /mnt/UsrDisk mapping), with the type icon
- * (LOCAL at the root, FOLDER below). A path wider than the line scrolls (NMShiftLabel,
+ * The path line shows the current directory: "My Disks" (我的磁盘) at the storage root, else
+ * "local:" plus the path below $HOME (the vendor's /mnt/UsrDisk mapping), with the type
+ * icon (LOCAL at the root and on the disk, FOLDER below). A path wider than the line scrolls (NMShiftLabel,
  * driven by a 3 s timer, the vendor's step -2 every 200 ms).
  */
 #include "nmfilebrowser.h"
@@ -14,27 +14,10 @@
 #include "nmtitlebar.h"
 #include "nmmessagebox.h"
 
-namespace {
+#include "rmcommon.h"
 
-// The vendor's yes/no prompt: a QMessageBox::warning with 是/否 button texts (Qt 2 codes;
-// NMMessageBox returns the code of the clicked button).
-int askYesNo(QWidget *parent, const QString &caption, const QString &text)
-{
-    NMMessageBox mb(caption, text, NMMessageBox::Warning, NMMessageBox::Yes, NMMessageBox::No, 0,
-                    parent, true);
-    mb.setButtonText(NMMessageBox::Yes, QString::fromUtf8("\xe6\x98\xaf"));   // 是
-    mb.setButtonText(NMMessageBox::No, QString::fromUtf8("\xe5\x90\xa6"));    // 否
-    return mb.exec();
-}
-
-int warnOk(QWidget *parent, const QString &caption, const QString &text)
-{
-    NMMessageBox mb(caption, text, NMMessageBox::Warning, NMMessageBox::Ok, 0, 0, parent, true);
-    mb.setButtonText(NMMessageBox::Ok, QString::fromUtf8("\xe7\xa1\xae\xe5\xae\x9a"));   // 确定
-    return mb.exec();
-}
-
-} // namespace
+using Rm::askYesNo;
+using Rm::warnOk;
 
 #include "nmmessagebox.h"
 #include "nmshiftlabel.h"
@@ -299,11 +282,12 @@ void NMFileBrowser::closeEvent(QCloseEvent *e)
 
 bool NMFileBrowser::eventFilter(QObject *o, QEvent *e)
 {
-    // The vendor: Escape goes up (or closes at the root), Backspace is the delete button.
+    // The vendor: Escape goes up (or closes at the storage root), Backspace is the delete
+    // button.
     if (e->type() == QEvent::KeyPress) {
         auto *ke = static_cast<QKeyEvent *>(e);
         if (ke->key() == Qt::Key_Escape) {
-            if (fileView->cd() == QDir::homePath())
+            if (fileView->atStorageRoot())
                 close();
             else {
                 fileView->generateDir(fileView->cd() + QStringLiteral("/.."));

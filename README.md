@@ -4,13 +4,14 @@ Qt 6 ports of the applications of the NP1501 (a Chinese e-book reader that ran Q
 on Qt/Embedded 2.3), built from the reverse-engineered NP1501 sources and checked
 against the real device.
 
-The first app is **SciCal**, the calculator. It is laid out so that later ports can reuse
-everything: the libraries in `libs/` and the assets copied from the vendor firmware in
-`assets/`.
+The apps are **SciCal**, the calculator, and **rmanager** (资源管理), the file manager.
+The repository is laid out so that later ports can reuse everything: the libraries in
+`libs/` and the assets copied from the vendor firmware in `assets/`.
 
 ```
 apps/scical        the calculator (simple and scientific pages)
   core/            the vendor's calculator logic, verbatim (libscical.so)
+apps/rmanager      the resource (file) manager
 libs/sciparser     the vendor's expression parser, verbatim
 libs/madplayer     MP3 key-click sounds on QtMultimedia
 libs/noahqpe       the Qt/Embedded 2.3 + Qtopia pieces the apps need, as Qt 6
@@ -28,6 +29,7 @@ cmake -S . -B build -DCMAKE_PREFIX_PATH=/opt/Qt/6.12.1/gcc_64
 cmake --build build -j
 ctest --test-dir build
 build/apps/scical/SciCal
+build/apps/rmanager/rmanager
 ```
 
 Qt 6.2 or newer (Core, Gui, Widgets; Multimedia for the sounds). CMake 3.21 or newer.
@@ -46,7 +48,7 @@ pointed elsewhere with an environment variable:
 | `QPEDIR`, `OPIEDIR` | QtPalmtop tree (pictures, help, themes) | `assets/QtPalmtop` |
 | `NOAH_DATA_DIR` | sounds | `assets/Data` |
 | `NOAH_FONT_DIR` | the device bitmap fonts | `assets/fonts` |
-| `NOAH_SETTINGS_DIR` | settings (the simple page's speaker file) | `~/.config/noah/Settings` |
+| `NOAH_SETTINGS_DIR` | settings (the simple page's speaker file, `Filebrowser.conf`) | `~/.config/noah/Settings` |
 | `NOAH_FONT_FAMILY` | host fallback for the device's "noah" fonts | `Helvetica` |
 | `NOAH_SONG_FONT_FAMILY` | fallback for HF_Song | `Noto Serif CJK SC` |
 | `NOAH_SCALE`, `--scale N` | `QT_SCALE_FACTOR` | off |
@@ -96,3 +98,26 @@ Known differences:
   crashes when a page was never created).
 - Sounds are read from `NOAH_DATA_DIR/calc/` (the device's `/mnt/Data/calc`), settings from
   `NOAH_SETTINGS_DIR` (the device's `/Settings`).
+
+### rmanager
+
+Checked against the vendor app running on the NP1501 VM (framebuffer grabbed over VNC):
+the root view (我的磁盘, the 本地磁盘 row with total/available size, the 文件名 / 大小 /
+可用大小 header with its sort arrow, the seven title-bar buttons, "?" and close) and the
+directory view match. The logic follows the reverse-engineered `NMFileView` /
+`NMFileBrowser`; the deviations are:
+
+- The storage root (the vendor's `/mnt`) lists one disk, 本地磁盘, which is `$HOME` (the
+  vendor's `/mnt/UsrDisk`); there is no SD card (`/mnt/mmc`). Paths outside `$HOME` show
+  `$HOME`; ".." from `$HOME` goes to the root; searching at the root searches `$HOME`.
+- File operations use QFile/QDir instead of the vendor's `/bin/rm -rf`, `/bin/cp -fpR` and
+  `/bin/mv -f` (same results, including replacing and moving across file systems); ".."
+  is never removed. Searching walks the tree instead of running `find -name "*key*"`, with
+  the same case-insensitive glob.
+- The list refreshes through `QFileSystemWatcher` (the vendor: dnotify + SIGRTMIN+1).
+- Opening a file reads the `.desktop` link that `apps/resourcemanager.app` `[MineType]`
+  names and starts its `Exec=` program (looked up next to rmanager, in the build tree, in
+  `$QPEDIR/bin`, then on `PATH`) with the file as the argument. The vendor's package
+  handlers (`_tnm_p`, `ipk`, `unipk`) are not ported.
+- The dialogs' line edits get a white field with a thin border (on the device they sit on
+  the background picture without a frame).

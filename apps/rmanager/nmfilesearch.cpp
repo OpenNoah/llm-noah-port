@@ -16,6 +16,7 @@
 #include <QLineEdit>
 #include <QPainter>
 #include <QPushButton>
+#include <QRegularExpression>
 
 NMFileSearch::NMFileSearch(QWidget *parent)
     : NMQDialog(parent, false)
@@ -49,18 +50,23 @@ void NMFileSearch::setText(const QString &text)
 
 void NMFileSearch::search(const QString &keyword)
 {
-    // The vendor ran "find <dir> -name *<keyword>*" and skipped the storage roots in the
-    // output; the port walks the directory (the roots are not part of it).
-    QDirIterator it(m_searchDir, QDir::Files | QDir::Dirs | QDir::NoSymLinks,
+    // The vendor ran find <dir> -name "*<keyword>*" with the quotes dropped from the keyword
+    // and each letter turned into a [Xx] class (so the glob ignores case), and skipped the
+    // storage roots in the output; the port walks the directory the same way (find lists
+    // hidden entries and symbolic links, without following them).
+    QString kw = keyword;
+    kw.remove(QLatin1Char('"'));
+    const QRegularExpression re(
+        QRegularExpression::wildcardToRegularExpression(
+            QStringLiteral("*") + kw + QStringLiteral("*"),
+            QRegularExpression::NonPathWildcardConversion),
+        QRegularExpression::CaseInsensitiveOption);
+    QDirIterator it(m_searchDir, QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot,
                     QDirIterator::Subdirectories);
-    const QString kw = keyword.toLower();
     while (it.hasNext()) {
         it.next();
         const QString path = it.filePath();
-        if (path == m_searchDir)
-            continue;
-        // The vendor's find matched the file name case-insensitively (*<keyword>*).
-        if (!kw.isEmpty() && !QFileInfo(path).fileName().toLower().contains(kw))
+        if (!re.match(it.fileName()).hasMatch())
             continue;
         if (!m_found)
             m_found = true;

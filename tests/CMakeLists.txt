@@ -16,3 +16,9 @@ file(WRITE "${_tst_dir}/settings/calcSpeakerBin.conf" "0")
 add_test(NAME scical_ui COMMAND tst_scical_ui)
 set_tests_properties(scical_ui PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;NOAH_SETTINGS_DIR=${_tst_dir}/settings;QPEDIR=${NOAH_QPE_DIR}")
+
+add_executable(tst_rmanager tst_rmanager.cpp)
+target_link_libraries(tst_rmanager PRIVATE Qt6::Test rmanagerui)
+add_test(NAME rmanager COMMAND tst_rmanager)
+set_tests_properties(rmanager PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QPEDIR=${NOAH_QPE_DIR}")

@@ -17,12 +17,14 @@
 #include "nmdirectorycreate.h"
 #include "nmfilesearch.h"
 #include "noahpaths.h"
+#include "rmcommon.h"
 
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
+#include <QFileSystemWatcher>
 #include <QKeyEvent>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -93,25 +95,10 @@ private:
     NMFileView *m_view;
 };
 
-// The vendor's prompts: a QMessageBox::warning with 是/否 or 确定 button texts (Qt 2 codes;
-// NMMessageBox returns the code of the clicked button).
-int askYesNo(QWidget *parent, const QString &caption, const QString &text)
-{
-    NMMessageBox mb(caption, text, NMMessageBox::Warning, NMMessageBox::Yes, NMMessageBox::No, 0,
-                    parent, true);
-    mb.setButtonText(NMMessageBox::Yes, QString::fromUtf8("\xe6\x98\xaf"));   // 是
-    mb.setButtonText(NMMessageBox::No, QString::fromUtf8("\xe5\x90\xa6"));    // 否
-    return mb.exec();
-}
-
-int warnOk(QWidget *parent, const QString &caption, const QString &text)
-{
-    NMMessageBox mb(caption, text, NMMessageBox::Warning, NMMessageBox::Ok, 0, 0, parent, true);
-    mb.setButtonText(NMMessageBox::Ok, QString::fromUtf8("\xe7\xa1\xae\xe5\xae\x9a"));   // 确定
-    return mb.exec();
-}
-
 } // namespace
+
+using Rm::askYesNo;
+using Rm::warnOk;
 
 NMFileView::NMFileView(const QString &dir, QWidget *parent, bool hidden, bool symlinks,
                        bool thumbnails)
@@ -123,6 +110,10 @@ NMFileView::NMFileView(const QString &dir, QWidget *parent, bool hidden, bool sy
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setSortingEnabled(false);
     setItemDelegate(new RowDelegate(this));
+    // The vendor watched the listed directory with dnotify (F_NOTIFY, SIGRTMIN+1) and
+    // refreshed the list from the signal handler (updateDir()).
+    m_watcher = new QFileSystemWatcher(this);
+    connect(m_watcher, &QFileSystemWatcher::directoryChanged, this, &NMFileView::updateDir);
     generateDir(dir);
     connect(this, &QListWidget::itemClicked, this, &NMFileView::itemClicked);
     connect(this, &QListWidget::itemDoubleClicked, this, &NMFileView::itemDoubleClicked);
@@ -147,10 +138,31 @@ void NMFileView::setDir(const QString &dir)
 
 void NMFileView::generateDir(const QString &dir)
 {
-    const QString home = QDir::homePath();
-    clear();
+    // The port's tree: the storage root, then $HOME and below. A directory above $HOME
+    // (".." from $HOME) is the storage root; one elsewhere is $HOME.
+    const QString home = QDir(QDir::homePath()).canonicalPath();
+    QString target = dir;
+    if (target != storageRoot()) {
+        const QString canon = QDir(dir).canonicalPath();
+        if (canon.isEmpty())
+            return;   // the vendor: no such directory, nothing changes
+        const QString canonSlash = canon.endsWith(QLatin1Char('/')) ? canon : canon + QLatin1Char('/');
+        if (canon == home || canon.startsWith(home + QLatin1Char('/')))
+            target = canon;
+        else if (home.startsWith(canonSlash))
+            target = storageRoot();
+        else
+            target = home;
+        if (target != storageRoot() && !QFileInfo(target).isReadable())
+            return;
+    }
 
-    if (dir == storageRoot()) {
+    clear();
+    m_pLastClicked = nullptr;   // the items are gone
+    if (!m_watcher->directories().isEmpty())
+        m_watcher->removePaths(m_watcher->directories());
+
+    if (target == storageRoot()) {
         // The storage root: the list of disks. The vendor showed /mnt/UsrDisk (and the SD
         // card); the port has the single local disk, $HOME, with its total and available
         // size.
@@ -160,16 +172,18 @@ void NMFileView::generateDir(const QString &dir)
         const double total = info.isValid() ? double(info.bytesTotal()) : 0.0;
         const double avail = info.isValid() ? double(info.bytesAvailable()) : 0.0;
         addItem(new NMFileItem(this, QCoreApplication::translate("QObject", "local"), total, avail));
+        // The vendor: at /mnt the paste and new-folder buttons are off.
+        m_enPaste = false;
+        m_enNewFolder = false;
         emit headersChanged();
     } else {
         m_atRoot = false;
-        QString path = dir;
-        if (!path.startsWith(home) && path != home)
-            path = home;
-        QDir d(path);
-        if (!d.exists() || !d.isReadable())
-            return;
-        m_currentDir = d.canonicalPath();
+        const QDir d(target);
+        m_currentDir = target;
+        m_watcher->addPath(m_currentDir);
+        // The vendor: elsewhere paste follows the clipboard, new folder is on.
+        m_enPaste = m_pasteMode != 0;
+        m_enNewFolder = true;
 
         // ".." (up; from $HOME to the storage root).
         {
@@ -224,45 +238,29 @@ void NMFileView::sortByColumn(int column)
         m_sortColumn = column;
         m_sortAscending = true;
     }
+    QListWidgetItem *cur = currentItem();
     sortItems(m_sortColumn, m_sortAscending);
+    if (cur)
+        setCurrentItem(cur);
+    emit headersChanged();
 }
 
 void NMFileView::sortItems(int column, bool ascending)
 {
-    // Directories (and the disk / ".." rows) first, then by the column's value.
-    QList<QListWidgetItem *> items;
-    for (int i = 0; i < count(); ++i)
-        items.append(item(i));
-    std::stable_sort(items.begin(), items.end(),
-                     [column, ascending, this](QListWidgetItem *a, QListWidgetItem *b) {
-                         auto *fa = dynamic_cast<NMFileItem *>(a);
-                         auto *fb = dynamic_cast<NMFileItem *>(b);
-                         const bool da = fa && (fa->isDir() || fa->isDisk());
-                         const bool db = fb && (fb->isDir() || fb->isDisk());
-                         if (da != db)
-                             return da;   // dirs first
-                         const bool upa = a->text() == QStringLiteral("..");
-                         const bool upb = b->text() == QStringLiteral("..");
-                         if (upa != upb)
-                             return upa;
-                         int cmp = 0;
-                         if (column == 0) {
-                             cmp = QString::localeAwareCompare(a->text(), b->text());
-                         } else {
-                             const QString sa = a->data(column == 1 ? Qt::UserRole + 1
-                                                                    : Qt::UserRole + 2)
-                                                  .toString();
-                             const QString sb = b->data(column == 1 ? Qt::UserRole + 1
-                                                                    : Qt::UserRole + 2)
-                                                  .toString();
-                             cmp = sa.trimmed().compare(sb.trimmed(), Qt::CaseInsensitive);
-                         }
-                         return ascending ? cmp < 0 : cmp > 0;
-                     });
-    for (QListWidgetItem *it : items) {
-        takeItem(row(it));
-        addItem(it);
+    // The vendor's QListView sorted by NMFileItem::key(): direction prefixes keep ".."
+    // first and the directories ahead of the files either way; the size column compares
+    // the zero-padded byte count. The descending order is the reversed key order.
+    QList<QPair<QString, QListWidgetItem *>> keyed;
+    while (count() > 0) {
+        QListWidgetItem *it = takeItem(0);
+        keyed.append({ static_cast<NMFileItem *>(it)->sortKey(column, ascending), it });
     }
+    std::stable_sort(keyed.begin(), keyed.end(), [ascending](const auto &a, const auto &b) {
+        const int c = a.first.compare(b.first);
+        return ascending ? c < 0 : c > 0;
+    });
+    for (const auto &k : keyed)
+        addItem(k.second);
 }
 
 void NMFileView::updateDir()
@@ -320,7 +318,7 @@ void NMFileView::itemClicked(QListWidgetItem *item)
         return;
     }
     if (fi->isDir() && item->text() == QStringLiteral("..")) {
-        setDir(m_currentDir == QDir::homePath() ? storageRoot() : fi->getFilePath());
+        setDir(fi->getFilePath());
         return;
     }
     m_pLastClicked = item;
@@ -333,12 +331,10 @@ void NMFileView::itemDoubleClicked(QListWidgetItem *item)
     auto *fi = static_cast<NMFileItem *>(item);
     if (fi->isDisk()) {
         setDir(QDir::homePath());
-    } else if (fi->isDir() && item->text() == QStringLiteral("..")) {
-        setDir(m_currentDir == QDir::homePath() ? storageRoot() : fi->getFilePath());
     } else if (fi->isDir()) {
         setDir(fi->getFilePath());
     } else {
-        if (launchFile(fi->getFilePath()) != -1)
+        if (Rm::launchFile(fi->getFilePath()) != -1)
             return;
         warnOk(this, tr("\xe6\x8f\x90\xe7\xa4\xba\xe4\xbf\xa1\xe6\x81\xaf"),   // 提示信息
                tr("\xe6\xad\xa4\xe6\x96\x87\xe4\xbb\xb6\xe5\x9c\xa8\xe6\xad\xa4"
@@ -409,50 +405,45 @@ void NMFileView::copy()
 
 void NMFileView::paste()
 {
-    // The clipboard is one path; the mode selects move (1) or copy (2). A paste into the
-    // clipboard's own directory is refused for a move.
-    if (m_currentDir.startsWith(m_clipPath))
+    // The vendor (0x424184): the clipboard is one path; the mode selects mv -f (1) or
+    // cp -fpR (2). Pasting a directory into itself (or below it) clears the mode and fails
+    // ("Paste failed!"); a cut into the clipboard's own directory and 否 at the replace
+    // prompt end quietly; a failed mv/cp is reported as 粘贴失败 / 磁盘空间不足! (the
+    // vendor's message for a non-zero exit status). Every path clears the clipboard.
+    enum { Ok, Refused, Failed, Aborted } rc = Ok;
+    if (m_currentDir == m_clipPath || m_currentDir.startsWith(m_clipPath + QLatin1Char('/'))) {
         m_pasteMode = 0;
+        rc = Refused;
+    }
+    const QFileInfo clip(m_clipPath);
+    const QString name = clip.fileName();
+    const bool sameDir = clip.absolutePath() == m_currentDir;
+    const QDir cur(m_currentDir);
+    const QString replaceCaption = QString::fromUtf8("\xe6\x8f\x90\xe7\xa4\xba\xe4\xbf\xa1\xe6\x81\xaf");   // 提示信息
+    const QString replaceText = QString::fromUtf8("\xe6\x96\x87\xe4\xbb\xb6\xe5\xb7\xb2\xe5\xad\x98\xe5\x9c\xa8,"
+                                                  "\xe7\xa1\xae\xe5\xae\x9a\xe6\x9b\xbf\xe6\x8d\xa2?");      // 文件已存在,确定替换?
 
-    const QString name = QFileInfo(m_clipPath).fileName();
-    const QString target = QDir(m_currentDir).filePath(name);
-    bool ok = true;
     if (m_pasteMode == 1) {
-        if (QFileInfo(m_clipPath).absolutePath() == QFileInfo(m_currentDir).absoluteFilePath()) {
-            // A move within the same directory is a no-op (the vendor aborted here).
-        } else if (QFile::exists(target)) {
-            if (askYesNo(this, tr("\xe6\x8f\x90\xe7\xa4\xba\xe4\xbf\xa1\xe6\x81\xaf"),   // 提示信息
-                         tr("\xe6\x96\x87\xe4\xbb\xb6\xe5\xb7\xb2\xe5\xad\x98\xe5\x9c\xa8,"
-                             "\xe7\xa1\xae\xe5\xae\x9a\xe6\x9b\xbf\xe6\x8d\xa2?"))          // 文件已存在,确定替换?
-                != NMMessageBox::Yes) {
-                ok = false;
-            } else {
-                QFile::remove(target);
-                ok = QFile::rename(m_clipPath, target);
-            }
-        } else {
-            ok = QFile::rename(m_clipPath, target);
+        if (sameDir) {
+            rc = Aborted;   // a move onto itself
+        } else if (QFileInfo::exists(cur.filePath(name))
+                   && askYesNo(this, replaceCaption, replaceText) != NMMessageBox::Yes) {
+            rc = Aborted;
+        } else if (!Rm::movePath(m_clipPath, cur.filePath(name))) {
+            rc = Failed;
         }
     } else if (m_pasteMode == 2) {
         QString newName = name;
-        if (QFileInfo(m_clipPath).absolutePath() == QFileInfo(m_currentDir).absoluteFilePath()) {
+        if (sameDir) {
             // Same directory: prefix 复件_ until the target name is free.
-            while (QFile::exists(QDir(m_currentDir).filePath(newName)))
-                newName = QStringLiteral("\xe5\xa4\x8d\xe4\xbb\xb6_") + newName;   // 复件_
+            while (QFileInfo::exists(cur.filePath(newName)))
+                newName = QString::fromUtf8("\xe5\xa4\x8d\xe4\xbb\xb6_") + newName;   // 复件_
         }
-        const QString copyTarget = QDir(m_currentDir).filePath(newName);
-        if (QFile::exists(copyTarget)) {
-            if (askYesNo(this, tr("\xe6\x8f\x90\xe7\xa4\xba\xe4\xbf\xa1\xe6\x81\xaf"),
-                         tr("\xe6\x96\x87\xe4\xbb\xb6\xe5\xb7\xb2\xe5\xad\x98\xe5\x9c\xa8,"
-                             "\xe7\xa1\xae\xe5\xae\x9a\xe6\x9b\xbf\xe6\x8d\xa2?"))
-                != NMMessageBox::Yes) {
-                ok = false;
-            } else {
-                QFile::remove(copyTarget);
-                ok = QFile::copy(m_clipPath, copyTarget);
-            }
-        } else {
-            ok = QFile::copy(m_clipPath, copyTarget);
+        if (QFileInfo::exists(cur.filePath(newName))
+            && askYesNo(this, replaceCaption, replaceText) != NMMessageBox::Yes) {
+            rc = Aborted;
+        } else if (!Rm::copyPath(m_clipPath, cur.filePath(newName))) {
+            rc = Failed;
         }
     }
 
@@ -463,20 +454,27 @@ void NMFileView::paste()
     emit endPasting();
     emit NMSelectionChanged(true);
 
-    if (!ok)
+    if (rc == Refused)
         warnOk(this, tr("Paste file"), tr("Paste failed!"));
+    else if (rc == Failed)
+        warnOk(this, QString::fromUtf8("\xe7\xb2\x98\xe8\xb4\xb4\xe5\xa4\xb1\xe8\xb4\xa5"),          // 粘贴失败
+               QString::fromUtf8("\xe7\xa3\x81\xe7\x9b\x98\xe7\xa9\xba\xe9\x97\xb4\xe4\xb8\x8d\xe8\xb6\xb3!"));   // 磁盘空间不足!
 }
 
 void NMFileView::del()
 {
-    const QList<QListWidgetItem *> items = selectedItems();
-    if (items.isEmpty()) {
+    // The vendor (0x413e2c): every selected entry is removed with rm -rf; on the first
+    // failure endDeleting(), the warning, and endDeleting() again (a vendor quirk). The
+    // list refreshes from the directory watch. ".." is never removed (rm refuses it).
+    QStringList paths;
+    for (QListWidgetItem *it : selectedItems())
+        paths.append(static_cast<NMFileItem *>(it)->getFilePath());
+    if (paths.isEmpty()) {
         emit endDeleting();
         return;
     }
-    for (QListWidgetItem *it : items) {
-        const QString path = static_cast<NMFileItem *>(it)->getFilePath();
-        if (!QDir().remove(path)) {
+    for (const QString &path : std::as_const(paths)) {
+        if (!Rm::removePath(path)) {
             emit endDeleting();
             warnOk(this, tr("Delete"), tr("Delete failed!"));
             emit endDeleting();
@@ -488,10 +486,11 @@ void NMFileView::del()
 
 void NMFileView::rename()
 {
+    // The vendor (0x412ba0): the dialog opens only when exactly one entry is selected.
     QListWidgetItem *item = currentItem();
     if (!item)
         return;
-    m_itemToRename = static_cast<NMFileItem *>(item);
+    m_renamePath = static_cast<NMFileItem *>(item)->getFilePath();
     m_savedSelected = item->isSelected();
     if (selectedItems().count() != 1)
         return;
@@ -506,14 +505,22 @@ void NMFileView::rename()
 
 void NMFileView::endRenaming()
 {
-    if (!m_pRename || !m_itemToRename)
+    // The vendor (0x41e218): cancelled -> the entry's selection state is restored;
+    // accepted -> NMFileItem::rename() (no refresh here: the directory watch does it).
+    if (!m_pRename || m_renamePath.isEmpty())
         return;
+    const QString path = m_renamePath;
+    m_renamePath.clear();
     if (m_pRename->result() != QDialog::Accepted) {
-        m_itemToRename->setSelected(m_savedSelected);
-    } else if (!static_cast<NMFileItem *>(m_itemToRename)->rename(m_pRename->text())) {
+        for (int i = 0; i < count(); ++i) {
+            if (static_cast<NMFileItem *>(item(i))->getFilePath() == path) {
+                item(i)->setSelected(m_savedSelected);
+                break;
+            }
+        }
+    } else if (!NMFileItem(nullptr, QFileInfo(path)).rename(m_pRename->text())) {
         warnOk(this, tr("Rename file"), tr("Rename failed!"));
     }
-    m_itemToRename = nullptr;
 }
 
 void NMFileView::newFolder()
@@ -542,7 +549,8 @@ void NMFileView::search()
         connect(m_pSearch, &NMFileSearch::entryDir, this, &NMFileView::entrySearchDir);
         connect(m_pSearch, &NMFileSearch::fileChanged, this, &NMFileView::treatFileChanged);
     }
-    m_pSearch->setSearchDir(m_currentDir);
+    // At the storage root the vendor searched both disks; the port's one disk is $HOME.
+    m_pSearch->setSearchDir(m_atRoot ? QDir::homePath() : m_currentDir);
     m_pSearch->show();
 }
 
@@ -569,22 +577,4 @@ void NMFileView::treatFileChanged(E_TreatType type, const QString &path)
     m_pasteMode = type;
     m_clipPath = path;
     updateDir();
-}
-
-// Opens the file with the application associated with its type ($OPIEDIR/apps/
-// resourcemanager.app [MineType], keyed by the lower-cased extension); the file's path is
-// appended to the command. -1 when there is no association.
-int NMFileView::launchFile(const QString &path)
-{
-    QSettings cfg(Noah::qpeDir() + QStringLiteral("/apps/resourcemanager.app"),
-                  QSettings::IniFormat);
-    const QString app = cfg.value(QStringLiteral("MineType/")
-                                  + NMFileItem(this, QFileInfo(path)).getFileType().toLower()).toString();
-    if (app.isEmpty())
-        return -1;
-    const QString exe = Noah::qpeDir() + app;
-    if (!QFile::exists(exe))
-        return -1;
-    QProcess::startDetached(exe, { path });
-    return 0;
 }

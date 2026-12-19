@@ -6,8 +6,9 @@
  * rename, new folder) and the file operations (open, cut, copy, paste, delete, rename,
  * new folder, search, launch).
  *
- * Host deviations (documented in the README): the storage root is $HOME (the vendor showed
- * /mnt with "UsrDisk" and "mmc"; the port has no SD card and the local disk is $HOME).
+ * Host deviations (documented in the README): the storage root (the vendor's /mnt with
+ * "UsrDisk" and "mmc") lists one disk, 本地磁盘, which is $HOME; there is no SD card. The
+ * list follows the directory with QFileSystemWatcher (the vendor: dnotify + SIGRTMIN+1).
  */
 #ifndef RMANAGER_NMFILEVIEW_H
 #define RMANAGER_NMFILEVIEW_H
@@ -18,6 +19,7 @@
 #include <QStringList>
 
 class NMFileItem;
+class QFileSystemWatcher;
 class NMFileRename;
 class NMDirectoryCreate;
 class NMFileSearch;
@@ -99,7 +101,6 @@ private slots:
     void treatFileChanged(E_TreatType type, const QString &path);
 
 private:
-    int launchFile(const QString &path);
     void sortItems(int column, bool ascending);
 
     bool m_enSearch = true;
@@ -114,7 +115,9 @@ private:
     NMFileRename *m_pRename = nullptr;
     NMDirectoryCreate *m_pMkdir = nullptr;
     NMFileSearch *m_pSearch = nullptr;
-    NMFileItem *m_itemToRename = nullptr;
+    // The renamed entry, by path (a refresh may replace the items while the dialog is open).
+    QString m_renamePath;
+    QFileSystemWatcher *m_watcher = nullptr;
     QListWidgetItem *m_pLastClicked = nullptr;
     bool m_savedSelected = false;
     bool m_showHidden;

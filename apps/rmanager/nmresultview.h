@@ -41,7 +41,6 @@ protected:
     void showEvent(QShowEvent *) override;
 
 private:
-    int launchFile(const QString &path);
     QListWidgetItem *m_lastClicked = nullptr;
 };
 

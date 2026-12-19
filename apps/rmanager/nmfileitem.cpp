@@ -6,27 +6,10 @@
 #include "nmfiletypeiconset.h"
 #include "nmmessagebox.h"
 
-namespace {
+#include "rmcommon.h"
 
-// The vendor's yes/no prompt: a QMessageBox::warning with 是/否 button texts (Qt 2 codes;
-// NMMessageBox returns the code of the clicked button).
-int askYesNo(QWidget *parent, const QString &caption, const QString &text)
-{
-    NMMessageBox mb(caption, text, NMMessageBox::Warning, NMMessageBox::Yes, NMMessageBox::No, 0,
-                    parent, true);
-    mb.setButtonText(NMMessageBox::Yes, QString::fromUtf8("\xe6\x98\xaf"));   // 是
-    mb.setButtonText(NMMessageBox::No, QString::fromUtf8("\xe5\x90\xa6"));    // 否
-    return mb.exec();
-}
-
-int warnOk(QWidget *parent, const QString &caption, const QString &text)
-{
-    NMMessageBox mb(caption, text, NMMessageBox::Warning, NMMessageBox::Ok, 0, 0, parent, true);
-    mb.setButtonText(NMMessageBox::Ok, QString::fromUtf8("\xe7\xa1\xae\xe5\xae\x9a"));   // 确定
-    return mb.exec();
-}
-
-} // namespace
+using Rm::askYesNo;
+using Rm::warnOk;
 
 
 #include <QDir>
@@ -50,8 +33,7 @@ NMFileItem::NMFileItem(QListWidget *parent, const QFileInfo &fi)
     QString size;
 
     if (m_fi.isDir()) {
-        // The vendor showed the local disk (/mnt/UsrDisk) with its total and available
-        // size; the port's storage root is $HOME, listed as an ordinary directory.
+        // (The local disk row has its own constructor above.)
         name = m_fi.fileName();
         size = QStringLiteral("<DIR> ");
         iconName = QStringLiteral("FOLDER");
@@ -66,14 +48,11 @@ NMFileItem::NMFileItem(QListWidget *parent, const QFileInfo &fi)
     setText(name);
     setData(Qt::UserRole + 1, size);
     setIcon(NMFileTypeIconSet::Instance()->icon(iconName));
-    setData(Qt::UserRole + 2, m_fi.filePath());
 }
 
 QString NMFileItem::getFileType()
 {
-    QString t = m_fi.fileName();
-    t.remove(0, t.lastIndexOf(QLatin1Char('.')) + 1);
-    return t;
+    return Rm::fileType(m_fi.fileName());
 }
 
 quint64 NMFileItem::getFileSize() const
@@ -133,7 +112,8 @@ bool NMFileItem::rename(const QString &name)
             return true;
     }
 
-    if (!QFile::rename(oldPath, newPath)) {
+    // rename(2): an existing target is replaced (Rm::movePath does the same).
+    if (!Rm::movePath(oldPath, newPath)) {
         perror("rename\n");
         return false;
     }

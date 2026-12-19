@@ -5,27 +5,10 @@
 #include "nmfilesearch.h"
 #include "nmmessagebox.h"
 
-namespace {
+#include "rmcommon.h"
 
-// The vendor's yes/no prompt: a QMessageBox::warning with 是/否 button texts (Qt 2 codes;
-// NMMessageBox returns the code of the clicked button).
-int askYesNo(QWidget *parent, const QString &caption, const QString &text)
-{
-    NMMessageBox mb(caption, text, NMMessageBox::Warning, NMMessageBox::Yes, NMMessageBox::No, 0,
-                    parent, true);
-    mb.setButtonText(NMMessageBox::Yes, QString::fromUtf8("\xe6\x98\xaf"));   // 是
-    mb.setButtonText(NMMessageBox::No, QString::fromUtf8("\xe5\x90\xa6"));    // 否
-    return mb.exec();
-}
-
-int warnOk(QWidget *parent, const QString &caption, const QString &text)
-{
-    NMMessageBox mb(caption, text, NMMessageBox::Warning, NMMessageBox::Ok, 0, 0, parent, true);
-    mb.setButtonText(NMMessageBox::Ok, QString::fromUtf8("\xe7\xa1\xae\xe5\xae\x9a"));   // 确定
-    return mb.exec();
-}
-
-} // namespace
+using Rm::askYesNo;
+using Rm::warnOk;
 
 #include "nmdirectorycreate.h"
 
