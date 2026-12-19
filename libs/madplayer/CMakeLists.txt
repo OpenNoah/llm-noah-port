@@ -1,0 +1,12 @@
+# libmadplayer: the vendor MP3 playback API (InitMp3, PlayMp3File, IsMp3OnIdle, ...) on Qt Multimedia.
+add_library(NoahMadPlayer STATIC madplayer.cpp madplayer.h)
+add_library(Noah::MadPlayer ALIAS NoahMadPlayer)
+target_include_directories(NoahMadPlayer PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(NoahMadPlayer PUBLIC Qt6::Core)
+if(TARGET Qt6::Multimedia)
+    target_link_libraries(NoahMadPlayer PRIVATE Qt6::Multimedia)
+    target_compile_definitions(NoahMadPlayer PRIVATE NOAH_HAVE_MULTIMEDIA)
+    message(STATUS "NoahMadPlayer: Qt Multimedia playback")
+else()
+    message(STATUS "NoahMadPlayer: Qt Multimedia not found, sound is disabled")
+endif()

@@ -1,0 +1,54 @@
+#include "qpeapplication.h"
+
+#include "noahfonts.h"
+#include "noahpaths.h"
+#include "noahtheme.h"
+
+#include <QByteArray>
+#include <cstdlib>
+#include <cstring>
+
+// Runs before QApplication is constructed: --scale N / $NOAH_SCALE become QT_SCALE_FACTOR.
+static int &preInit(int &argc, char **argv)
+{
+    QByteArray scale = qgetenv("NOAH_SCALE");
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--scale") == 0 && i + 1 < argc) {
+            scale = argv[i + 1];
+            for (int j = i; j + 2 <= argc; ++j)
+                argv[j] = argv[j + 2];
+            argc -= 2;
+            break;
+        }
+    }
+    if (!scale.isEmpty() && qEnvironmentVariableIsEmpty("QT_SCALE_FACTOR"))
+        qputenv("QT_SCALE_FACTOR", scale);
+    QApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::Round);
+    return argc;
+}
+
+QPEApplication::QPEApplication(int &argc, char **argv, Type)
+    : QApplication(preInit(argc, argv), argv)
+{
+    Noah::applyTheme(this);
+    // After the theme: QApplication::setStyle refills the per-class fonts from the platform
+    // theme (menus, message boxes, ...); setFont without a class name clears them, so every
+    // widget uses the application font, as on Qt/Embedded 2.
+    setFont(Noah::defaultFont());
+}
+
+QPEApplication::~QPEApplication() = default;
+
+QString QPEApplication::qpeDir()
+{
+    return Noah::qpeDir() + QLatin1Char('/');
+}
+
+void QPEApplication::setInputMethodHint(QWidget *, InputMethodHint)
+{
+}
+
+QPEApplication::InputMethodHint QPEApplication::inputMethodHint(QWidget *)
+{
+    return Normal;
+}
