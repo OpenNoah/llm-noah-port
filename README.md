@@ -18,7 +18,7 @@ libs/noahqpe       the Qt/Embedded 2.3 + Qtopia pieces the apps need, as Qt 6
 assets/QtPalmtop   pictures, help, themes (firmware /mnt/ProgFS/QtPalmtop)
 assets/Data        sounds (firmware /mnt/Data)
 assets/fonts       the device bitmap fonts, converted (see below)
-scripts            convert-fonts.py
+scripts            convert-fonts.py, build-hfsong.py (guest/: the device-side capture tool)
 tests              QtTest suites (ctest)
 ```
 
@@ -64,16 +64,28 @@ MiniType fonts. `Noah::deviceFont(family, size, weight, italic)` (`noahfonts.cpp
 Qt/Embedded 2.3's matching (`QFontManager::cmpFontDef`) over the device's fontdir, so
 `deviceFont("Helvetica", 32, 75)` picks the same font the device did.
 
+The fonts are bitmap-only OpenType files (`.otb`, an sfnt holding only bitmap strikes):
+FreeType reads their glyphs on demand, about six times faster to load than the PCF files
+used before, and draws them pixel for pixel.
+
 - **noah** matches use the real device glyphs, converted with `scripts/convert-fonts.py`
-  (BDF → PCF.gz, Qt 2 metrics). Regenerate them with:
+  (BDF → `.otb` with `fonttosfnt`, Qt 2 metrics; one family per size, `No12`/`No16`/`No24`).
+  Regenerate them with:
 
   ```sh
   python3 scripts/convert-fonts.py <firmware>/mnt/ProgFS/qt-2.3.10/lib/fonts assets/fonts
   ```
 
-  (`bdftopcf` and `gzip` must be installed; run `bdftopcf` without `-t`.)
-- **HF_Song / simsun** matches fall back to `NOAH_SONG_FONT_FAMILY` (a serif CJK font),
-  **HF_ZhiHei** to `NOAH_FONT_FAMILY`, at the exact pixel size.
+  (`fonttosfnt` from xfonts-utils and Python fontTools must be installed.)
+- **HF_Song** is a Hifont MiniType font only the vendor's FreeType can open. Its glyphs
+  at the sizes the apps use (32 px: SciCal's simple display) were captured on the device:
+  `scripts/guest/glyphdump.cpp` (cross-built against the vendor `libqte`, run on the VM
+  with the vendor `qt-2.3.10/lib/libfreetype.so.6.3.8` preloaded) prints each glyph's
+  anti-aliased coverage, and `scripts/build-hfsong.py <dump> assets/fonts/hfsong_32.otb`
+  turns that into a colour bitmap strike (CBDT; Qt's FreeType engine draws grayscale EBDT
+  strikes wrongly), family `HFSong32`, drawn black. Other sizes and characters, and
+  **simsun**, fall back to `NOAH_SONG_FONT_FAMILY` (a serif CJK font), **HF_ZhiHei** to
+  `NOAH_FONT_FAMILY`, at the exact pixel size.
 
 ## Fidelity
 
@@ -83,15 +95,18 @@ vendor had a bug, the port keeps it (the tests document them, e.g. the scientifi
 memory keys do nothing, `CE` keeps the formula).
 
 Screenshots of the port (Xvfb, 320×240) compared with the device's own screens are
-pixel-identical for: the simple page, the empty and filled scientific pages, the base and
+pixel-identical for: the simple page (display included, with the captured HF_Song glyphs), the empty and filled scientific pages, the base and
 angle menus, every number base, the syntax-error dialog and the state after it, and the
 help window.
 
 Known differences:
 
-- The simple display's digits use HF_Song, whose glyphs are not in the firmware (they come
-  from the vendor's MiniType files, which the port cannot render); a serif CJK fallback is
-  used, so those digits differ by a few pixels (293 px of the simple page).
+- The simple display shows HF_Song glyphs captured at 32 px (ASCII and the CJK characters
+  of the calculator's messages); any other character comes from the host Song face. The
+  captured glyphs are colour glyphs, so they stay black when selected.
+- `NK2LineEdit` sets text margins so that Qt 6 places the text where Qt 2's QLineEdit did
+  (Qt 2 computed the baseline as (height + font height) / 2 - descent - 1 and kept 2 px
+  on each side; Qt 6 centres the line and keeps 4 px on the right).
 - `NMMessageBox`'s error dialog is parented to the calculator page (Qt 2 parented it to the
   application).
 - `NK2Calculator::closeEvent` checks the page pointers for null; the vendor does not (it

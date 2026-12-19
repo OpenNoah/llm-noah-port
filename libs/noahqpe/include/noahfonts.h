@@ -15,10 +15,14 @@
  *
  * deviceFont() repeats that choice and returns the corresponding host font:
  *   - noah: the device's own glyphs, loaded from Noah::fontDir() (the BDFs converted to
- *     PCF by scripts/convert-fonts.py), family "Noah", exact pixel size and style;
- *   - HF_Song / simsun: the MiniType and simsun fonts are not available to Qt 6; a host
- *     Song (serif) CJK face at the requested pixel size, regular weight (the device's
- *     FreeType renderer has no synthetic bold), else the host sans face;
+ *     bitmap-only OpenType by scripts/convert-fonts.py), families "No12", "No16", "No24",
+ *     exact pixel size and style;
+ *   - HF_Song: the MiniType font cannot be rendered by Qt 6. Sizes captured from the device
+ *     (scripts/build-hfsong.py: hfsong_<px>.otb, family "HFSong<px>", drawn black) use the
+ *     device's own anti-aliased glyphs; other sizes and characters a host Song (serif) CJK
+ *     face at the requested pixel size, regular weight (the device's FreeType renderer has
+ *     no synthetic bold), else the host sans face;
+ *   - simsun: the host Song face, as HF_Song;
  *   - HF_ZhiHei: a host sans-serif CJK face.
  * $NOAH_FONT_FAMILY overrides the host families of the fallbacks.
  */
@@ -36,7 +40,7 @@ QFont deviceFont(const QString &family, int pointSize, int weight = 50, bool ita
 // The application default (the device's "noah" 16 pt regular).
 QFont defaultFont();
 // Registers the device bitmap fonts (from fontDir()) with the font database; called by
-// deviceFont, returns whether the "Noah" family is available.
+// deviceFont, returns whether the noah families are available.
 bool loadDeviceFonts();
 // Host fallback families: sans-serif CJK (HF_ZhiHei, missing glyphs) and Song (HF_Song).
 QString fontFamily();

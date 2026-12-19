@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert the NP1501 system bitmap fonts to compressed PCF for the Qt 6 ports.
+"""Convert the NP1501 system bitmap fonts to bitmap-only OpenType (.otb) for the Qt 6 ports.
 
 The device's Qt/Embedded fontdir (/mnt/ProgFS/qt-2.3.10/lib/fonts) lists nine BDF fonts,
 family "noah", 12/16/24 pixels, regular/bold/italic (public-domain ISAS Chinese character
@@ -8,8 +8,9 @@ properties (FAMILY_NAME "Chinese Character", WEIGHT_NAME "Medium"), so a modern 
 database would merge them; this script sets FAMILY_NAME "No12"/"No16"/"No24" (one family per size: FreeType keeps a
 single bitmap strike per family), the weight and the slant
 from the fontdir entry (plus CHARSET_ENCODING, see below) and the font metrics Qt/Embedded
-2.3 derives (below), leaves the glyphs untouched, and writes <name>.pcf.gz with bdftopcf +
-gzip.
+2.3 derives (below), leaves the glyphs untouched, and writes <name>.otb with fonttosfnt
+(an sfnt holding only the bitmap strike: FreeType reads its glyphs on demand, where a
+.pcf.gz had to be decompressed and parsed whole -- about six times faster to load).
 
 Metrics: the Qt 2.3 BDF loader (qfontfactorybdf_qws.cpp) takes the ascent from
 FONTBOUNDINGBOX (yoff + height: 14/18/26, not FONT_ASCENT 12/16/24) and the descent from
@@ -20,11 +21,11 @@ spacing) comes out as on the device.
 
 usage: convert-fonts.py <vendor fonts dir> <output dir>
 """
-import gzip
 import os
 import re
 import subprocess
 import sys
+import tempfile
 
 FONTS = [  # file, weight name, slant (the vendor fontdir entries)
     ("noah_12.bdf", "Medium", "R"), ("noah_12_I.bdf", "Medium", "I"), ("noah_12_B.bdf", "Bold", "R"),
@@ -61,9 +62,9 @@ def patch(text, weight, slant, size):
         out.append(ln)
     # (No PIXEL_SIZE: FreeType then rejects the 24-pixel font, whose bounding box is 26
     # lines high; without it the size comes from the XLFD name and the font ascent.)
-    # CHARSET_ENCODING "1": FreeType's PCF driver gives the font a Unicode charmap only when
-    # both CHARSET_REGISTRY and CHARSET_ENCODING are present. FOUNDRY is dropped so that the
-    # family name is "No<size>" (FreeType prefixes the foundry otherwise).
+    # CHARSET_ENCODING "1": the font is ISO10646-1 (fonttosfnt then writes a Unicode cmap;
+    # FreeType's PCF driver needed both CHARSET_REGISTRY and CHARSET_ENCODING too). FOUNDRY
+    # is dropped so that the family name is "No<size>" (FreeType prefixes the foundry).
     props = ['FAMILY_NAME "No%d"' % size, 'WEIGHT_NAME "%s"' % weight, 'SLANT "%s"' % slant,
              'CHARSET_ENCODING "1"']
     text = "\n".join(out) + "\n".join(props) + "\n" + sep + body
@@ -73,6 +74,16 @@ def patch(text, weight, slant, size):
     return text[:m.start()] + "STARTPROPERTIES %d" % count + text[m.end():]
 
 
+def pin_timestamps(path):
+    """Fixed head.created/modified (fonttosfnt writes the current time), so that a rebuild
+    gives the same bytes. The value is the vendor fonts' date, 2010-11-02."""
+    from fontTools.ttLib import TTFont
+    from fontTools.misc.timeTools import timestampFromString
+    font = TTFont(path, recalcTimestamp=False)
+    font["head"].created = font["head"].modified = timestampFromString("Tue Nov  2 00:00:00 2010")
+    font.save(path)
+
+
 def main():
     src, dst = sys.argv[1], sys.argv[2]
     os.makedirs(dst, exist_ok=True)
@@ -80,12 +91,14 @@ def main():
         size = int(name.split("_")[1].split(".")[0])
         with open(os.path.join(src, name), encoding="latin-1") as f:
             text = patch(f.read(), weight, slant, size)
-        pcf = subprocess.run(["bdftopcf"], input=text.encode("latin-1"),
-                             stdout=subprocess.PIPE, check=True).stdout
-        out = os.path.join(dst, name[:-4] + ".pcf.gz")
-        with open(out, "wb") as f:
-            f.write(gzip.compress(pcf, 9, mtime=0))
-        print(out, len(pcf), os.path.getsize(out))
+        out = os.path.join(dst, name[:-4] + ".otb")
+        with tempfile.TemporaryDirectory() as tmp:
+            bdf = os.path.join(tmp, name)
+            with open(bdf, "w", encoding="latin-1") as f:
+                f.write(text)
+            subprocess.run(["fonttosfnt", "-o", out, bdf], check=True, stderr=subprocess.DEVNULL)
+        pin_timestamps(out)
+        print(out, os.path.getsize(out))
 
 
 if __name__ == "__main__":

@@ -71,9 +71,9 @@ bool loadDeviceFonts()
         qCWarning(lcFonts, "device font directory not found (set NOAH_FONT_DIR); using host fonts");
         return false;
     }
-    const QStringList files = QDir(dir).entryList({ QStringLiteral("noah_*.pcf.gz"),
-                                                    QStringLiteral("noah_*.pcf"),
-                                                    QStringLiteral("noah_*.bdf") },
+    // noah_*.otb: the noah fonts; hfsong_<px>.otb: HF_Song captured from the device.
+    const QStringList files = QDir(dir).entryList({ QStringLiteral("noah_*.otb"),
+                                                    QStringLiteral("hfsong_*.otb") },
                                                   QDir::Files, QDir::Name);
     for (const QString &f : files) {
         const int id = QFontDatabase::addApplicationFont(dir + QLatin1Char('/') + f);
@@ -201,6 +201,21 @@ QFont deviceFont(const QString &family, int pointSize, int weight, bool italic)
         qCDebug(lcFonts) << family << pointSize << weight << italic << "-> noah" << c->pointSize / 10
                          << c->weight << c->italic << (c->qpf ? "qpf" : "bdf");
         return f;
+    }
+    if (c->kind == HFSong && loadDeviceFonts()) {
+        // A strike captured from the device at this pixel size: its anti-aliased glyphs;
+        // characters it lacks come from the host Song face.
+        const QString hf = QStringLiteral("HFSong%1").arg(pointSize);
+        if (QFontDatabase::families().contains(hf)) {
+            f = QFont(hf);
+            // Qt scales a colour bitmap strike by pixel size / strike height; the strike's
+            // height is Qt 2's line height (ascent + descent + 1 = size + 1 for the FreeType
+            // renderer, see scripts/build-hfsong.py), so this draws it unscaled.
+            f.setPixelSize(pointSize + 1);
+            f.setFamilies({ hf, songFontFamily() });
+            qCDebug(lcFonts) << family << pointSize << weight << italic << "-> HF_Song as" << hf;
+            return f;
+        }
     }
     switch (c->kind) {
     case HFZhiHei:

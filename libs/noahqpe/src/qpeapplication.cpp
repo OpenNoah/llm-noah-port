@@ -24,8 +24,9 @@ static int &preInit(int &argc, char **argv)
     if (!scale.isEmpty() && qEnvironmentVariableIsEmpty("QT_SCALE_FACTOR"))
         qputenv("QT_SCALE_FACTOR", scale);
 #ifdef Q_OS_WIN
-    // The device's bitmap fonts are PCF files; only the FreeType font engine can load them
-    // (the default DirectWrite engine silently rejects them and the host fonts are used).
+    // The device's fonts are bitmap-only OpenType files; only the FreeType font engine can
+    // load them (the default DirectWrite engine silently rejects them and the host fonts
+    // are used).
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM"))
         qputenv("QT_QPA_PLATFORM", "windows:fontengine=freetype");
 #endif
