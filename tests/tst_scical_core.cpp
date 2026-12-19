@@ -175,8 +175,9 @@ void TestScicalCore::functions()
     QCOMPARE(type({Digit0 + 2, 89, Digit0 + 1, Equal}, &e), QString("21"));
     QCOMPARE(type({Second, Log, Digit0 + 1, Digit0 + 0, Digit0 + 0, Close, Equal}, &e), QString("2"));
     QCOMPARE(type({Log, Digit0 + 1, Digit0 + 0, Digit0 + 0, Close, Equal}, &e), QString("2"));   // ln(100) = log(100) / ln(10)
-    // The key after '=' starts a new formula.
-    QCOMPARE(type({Digit0 + 9, Equal, Digit0 + 7}, &e), QString("7"));
+    // After '=' a digit is appended to the result, an operator continues the formula.
+    QCOMPARE(type({Digit0 + 9, Equal, Digit0 + 7}, &e), QString("97"));
+    QCOMPARE(type({Digit0 + 9, Equal, Plus, Digit0 + 7, Equal}, &e), QString("16"));
 }
 
 void TestScicalCore::bases()

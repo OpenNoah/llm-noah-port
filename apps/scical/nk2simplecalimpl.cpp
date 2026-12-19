@@ -18,6 +18,8 @@
  */
 #include "nk2simplecalimpl.h"
 
+#include <QLineEdit>
+
 #include "madplayer.h"
 #include "noahpaths.h"
 #include "scical_debug.h"
@@ -429,7 +431,8 @@ void NK2SimpleCalImpl::simplecaDigitDelKeyProcess(int param)
                            Qt::Key_Backspace, Qt::Key_Delete };
     const char *const texts[13] = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "del", "del" };
     QWidget *w = QApplication::focusWidget();
-    if (w == nullptr || !w->inherits("QLineEdit"))
+    // Qt 2: w->inherits("QLineEdit") (the display is the vendor's NK2LineEdit, a QLineEdit).
+    if (w == nullptr || !qobject_cast<QLineEdit *>(w))
         return;
     QWidget *focus = QApplication::focusWidget();
     if (focus == nullptr)

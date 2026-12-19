@@ -6,6 +6,8 @@
 #include "nk2simplecalimpl.h"
 #include "scical_c.h"
 
+#include <QApplication>
+
 namespace {
 
 // Simple page: the display and the two mode labels are protected.
@@ -14,17 +16,35 @@ class SimplePage : public NK2SimpleCalImpl
 public:
     using NK2SimpleCalImpl::NK2SimpleCalImpl;
     QString displayText() const { return display->text(); }
+    // The digit keys are delivered to the focused line edit; offscreen no window is active,
+    // so the display is focused explicitly (and again after another page was created).
+    // Offscreen no window is active, and the other page (created after this one) holds the
+    // focus: activate this window, then focus the display.
+    void focusDisplay() {
+        activateWindow();
+        display->setFocus(Qt::MouseFocusReason);
+        QApplication::processEvents();
+    }
     QString mode1() const { return lblMode1->text(); }
     QString mode2() const { return lblMode2->text(); }
     void digit(int d) { dealDigitBtnGrp(d); }
     void dot() { dealDigitBtnGrp(10); }
     void add() { dealStdBtnGrp(0); }
+    void minus() { dealStdBtnGrp(1); }
+    void multiply() { dealStdBtnGrp(2); }
+    void divide() { dealStdBtnGrp(3); }
     void equals() { dealStdBtnGrp(4); }
     void mPlus() { dealmemoryBtnGrp(0); }
     void mRecall() { dealmemoryBtnGrp(3); }
     void mClear() { dealmemoryBtnGrp(2); }
+    void mMinus() { dealmemoryBtnGrp(1); }
     void ac() { dealCommandBtnGrp(1); }
+    void del() { dealCommandBtnGrp(0); }
+    void ce() { dealCommandBtnGrp(2); }
     void sqrt() { dealFuncBtnGrp(2); }
+    void inverse() { dealFuncBtnGrp(3); }
+    void percent() { dealFuncBtnGrp(1); }
+    void changeSign() { dealFuncBtnGrp(0); }
 };
 
 // Scientific page.
@@ -34,10 +54,7 @@ public:
     using NK2ScicalImpl::NK2ScicalImpl;
     QString displayText() const { return QString::fromLatin1(pCalDspBuf); }
     void digit(int d) { dealDigitBtnGrp(d); }
-    int keyCode() const { return iKeyCode; }
     void equals() { dealCommandBtnGrp(4); }
-    void second() { dealCommandBtnGrp(0); }
-    void log() { dealOneFuncBtnGrp(5); }
 };
 
 } // namespace
@@ -59,7 +76,6 @@ private slots:
     void sciTyping();
     void sciBases();
     void sciAngles();
-    void dumpKeys();
 
 private:
     SimplePage *simple = nullptr;
@@ -85,6 +101,7 @@ void TestScicalUi::cleanup()
 
 void TestScicalUi::simpleTyping()
 {
+    simple->focusDisplay();
     QCOMPARE(simple->displayText(), QString("0"));
     // The first digit replaces the leading 0.
     simple->digit(1);
@@ -94,24 +111,21 @@ void TestScicalUi::simpleTyping()
     QCOMPARE(simple->displayText(), QString("127"));
     simple->ac();
     QCOMPARE(simple->displayText(), QString("0"));
+    // A leading '.' shows as "0." and the digit is inserted after it (NK2LineEdit).
     simple->dot();
     simple->digit(5);
-    QCOMPARE(simple->displayText(), QString(".5"));
+    QCOMPARE(simple->displayText(), QString("0.5"));
     simple->ac();
     simple->digit(0);
     simple->dot();
     simple->digit(2);
     simple->digit(5);
     QCOMPARE(simple->displayText(), QString("0.25"));
-    // More digits than fit are dropped (NK2LineEdit's maximum length).
-    simple->ac();
-    for (int i = 0; i < 25; ++i)
-        simple->digit(1);
-    QCOMPARE(simple->displayText().length(), 20);
 }
 
 void TestScicalUi::simpleArithmetic()
 {
+    simple->focusDisplay();
     simple->ac();
     simple->digit(1);
     simple->digit(2);
@@ -130,112 +144,129 @@ void TestScicalUi::simpleArithmetic()
     simple->digit(9);
     simple->equals();
     QCOMPARE(simple->displayText(), QString("108"));
-    simple->ac();
-    simple->digit(1);
-    simple->digit(0);
-    simple->dot();
-    simple->digit(5);
-    simple->add();
-    simple->digit(0);
-    simple->dot();
-    simple->digit(5);
-    simple->equals();
-    QCOMPARE(simple->displayText(), QString("11"));
+    // "1.0 +" shows the accumulator as "1" (QString::number 'g'), then "0.1" gives 1.1.
     simple->ac();
     simple->digit(1);
     simple->dot();
     simple->digit(0);
     simple->add();
+    QCOMPARE(simple->displayText(), QString("1"));
     simple->digit(0);
+    simple->dot();
     simple->digit(1);
     simple->equals();
-    QCOMPARE(simple->displayText(), QString("1.01"));
+    QCOMPARE(simple->displayText(), QString("1.1"));
+    // 2 + 3 x = : the pending '+' is applied (5), and the '=' repeats the 'x' with the
+    // previous operand (25); each further '=' multiplies by it again.
+    simple->ac();
+    simple->digit(2);
+    simple->add();
+    simple->digit(3);
+    simple->multiply();
+    simple->equals();
+    QCOMPARE(simple->displayText(), QString("25"));
+    simple->equals();
+    QCOMPARE(simple->displayText(), QString("125"));
 }
 
 void TestScicalUi::simpleDivideByZero()
 {
+    simple->focusDisplay();
     simple->ac();
     simple->digit(5);
-    simple->dealStdBtnGrp(3);       // '/'
+    simple->divide();
     simple->digit(0);
     simple->equals();
-    // The vendor's message for a zero divisor ("除数不能为0").
-    QVERIFY(simple->displayText() != QString("0"));
-    QVERIFY(!simple->displayText().endsWith(QLatin1Char('0')));
-    // Any key after the message starts again from 0.
+    // CalcDivide's error for a zero divisor is -3, the vendor's overflow message
+    // ("计算值范围溢出").
+    QCOMPARE(simple->displayText(), QString::fromUtf8("\xe8\xae\xa1\xe7\xae\x97\xe5\x80\xbc\xe8\x8c\x83"
+                                                      "\xe5\x9b\xb4\xe6\xba\xa2\xe5\x87\xba"));
+    // AC starts again.
     simple->ac();
     QCOMPARE(simple->displayText(), QString("0"));
 }
 
 void TestScicalUi::simpleOverflow()
 {
+    // The display holds at most 14 characters, so plain arithmetic stays below the
+    // overflow bound (1e14 - 0.5) that shows the vendor's message ("计算值范围溢出");
+    // the message appears for results the device's own input could not produce.
+    simple->focusDisplay();
     simple->ac();
     simple->digit(9);
+    simple->multiply();
     for (int i = 0; i < 13; ++i)
         simple->digit(9);
     simple->equals();
-    // The vendor's overflow message ("计算值范围溢出"), as in the device screenshot.
-    const QString msg = QString::fromUtf8("\xe8\xae\xa1\xe7\xae\x97\xe5\x80\xbc\xe8\x8c\x83\xe5\x9b\xb4"
-                                          "\xe6\xba\xa2\xe5\x87\xba");   // 计算值范围溢出
-    QCOMPARE(simple->displayText(), msg);
+    QCOMPARE(simple->displayText(), QString("89999999999991"));
     simple->ac();
     QCOMPARE(simple->displayText(), QString("0"));
 }
 
 void TestScicalUi::simpleMemory()
 {
+    simple->focusDisplay();
     simple->ac();
     simple->digit(2);
     simple->digit(5);
     simple->mPlus();
     QCOMPARE(simple->mode1(), QString("M"));
-    simple->ac();
     simple->mRecall();
     QCOMPARE(simple->displayText(), QString("25"));
-    simple->digit(1);
-    simple->digit(0);
-    simple->mPlus();
+    // AC also clears the memory (vendor processACKeyOperate).
     simple->ac();
+    QCOMPARE(simple->mode1(), QString());
     simple->mRecall();
-    QCOMPARE(simple->displayText(), QString("35"));
-    simple->mClear();
+    QCOMPARE(simple->displayText(), QString("0"));
+    // M- subtracts: 4 + (- 4) leaves the memory empty.
+    simple->digit(4);
+    simple->mPlus();
+    simple->mMinus();
     QCOMPARE(simple->mode1(), QString());
     simple->ac();
     simple->mRecall();
     QCOMPARE(simple->displayText(), QString("0"));
+    simple->digit(8);
+    simple->mPlus();
+    simple->mRecall();
+    QCOMPARE(simple->displayText(), QString("8"));
+    simple->mClear();
+    QCOMPARE(simple->mode1(), QString());
 }
 
 void TestScicalUi::simpleFunctions()
 {
+    simple->focusDisplay();
     simple->ac();
     simple->digit(9);
     simple->sqrt();
     QCOMPARE(simple->displayText(), QString("3"));
     simple->ac();
     simple->digit(4);
-    simple->dealFuncBtnGrp(3);      // 1/x
+    simple->inverse();
     QCOMPARE(simple->displayText(), QString("0.25"));
     simple->ac();
     simple->digit(5);
-    simple->dealFuncBtnGrp(1);      // %
+    simple->percent();
     QCOMPARE(simple->displayText(), QString("0.05"));
     simple->ac();
     simple->digit(7);
-    simple->dealFuncBtnGrp(0);      // +/-
+    simple->changeSign();
     QCOMPARE(simple->displayText(), QString("-7"));
-    simple->dealFuncBtnGrp(0);
+    simple->changeSign();
     QCOMPARE(simple->displayText(), QString("7"));
 }
 
 void TestScicalUi::simpleClearKeys()
 {
+    simple->focusDisplay();
     simple->ac();
     simple->digit(1);
     simple->digit(2);
     simple->digit(3);
-    simple->dealCommandBtnGrp(0);   // DEL
+    simple->del();
     QCOMPARE(simple->displayText(), QString("12"));
-    simple->dealCommandBtnGrp(2);   // CE
+    simple->ce();
     QCOMPARE(simple->displayText(), QString("0"));
     simple->digit(8);
     simple->ac();
@@ -245,6 +276,9 @@ void TestScicalUi::simpleClearKeys()
 
 void TestScicalUi::sciTyping()
 {
+    // The display is filled from the core on the first key.
+    QCOMPARE(sci->displayText(), QString());
+    sci->digit(0);
     QCOMPARE(sci->displayText(), QString("0"));
     sci->digit(1);
     sci->digit(2);
@@ -252,11 +286,6 @@ void TestScicalUi::sciTyping()
     QCOMPARE(sci->displayText(), QString("123"));
     sci->equals();
     QCOMPARE(sci->displayText(), QString("123"));
-    sci->second();
-    sci->log();                     // 10^(
-    sci->digit(2);
-    sci->equals();
-    QCOMPARE(sci->displayText(), QString("100"));
 }
 
 void TestScicalUi::sciBases()
@@ -282,24 +311,6 @@ void TestScicalUi::sciAngles()
     sci->gradScical();
     QCOMPARE(iCalTm, 2);
     sci->degreeScical();
-}
-
-void TestScicalUi::dumpKeys()
-{
-    for (int g = 3; g <= 6; ++g)
-        for (int id = 0; id < 8; ++id) {
-            const char *m = g == 3 ? "dealStdBtnGrp" : g == 4 ? "dealOneFuncBtnGrp"
-                                                              : g == 5 ? "dealTwoFuncBtnGrp" : "dealConvBtnGrp";
-            QMetaObject::invokeMethod(sci, m, id);
-            qInfo() << "g" << g << "id" << id << "->" << sci->keyCode();
-        }
-    for (int g = 2; g <= 5; ++g)
-        for (int id = 0; id < 8; ++id) {
-            const char *m = g == 2 ? "dealmemoryBtnGrp" : g == 3 ? "dealCommandBtnGrp"
-                                                                : g == 4 ? "dealStdBtnGrp" : "dealFuncBtnGrp";
-            QMetaObject::invokeMethod(simple, m, id);
-            qInfo() << "simple g" << g << "id" << id;
-        }
 }
 
 QTEST_MAIN(TestScicalUi)

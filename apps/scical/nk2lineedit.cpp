@@ -9,6 +9,7 @@
 #include "nk2lineedit.h"
 
 #include <QKeyEvent>
+#include <QEvent>
 
 int mouseInputFlag = 0;
 
