@@ -6,7 +6,7 @@ against the real device.
 
 The apps are **SciCal**, the calculator, and **rmanager** (资源管理), the file manager.
 The repository is laid out so that later ports can reuse everything: the libraries in
-`libs/` and the assets copied from the vendor firmware in `assets/`.
+`libs/` and the scripts that import the vendor firmware's files into `assets/`.
 
 ```
 apps/scical        the calculator (simple and scientific pages)
@@ -15,16 +15,35 @@ apps/rmanager      the resource (file) manager
 libs/sciparser     the vendor's expression parser, verbatim
 libs/madplayer     MP3 key-click sounds on QtMultimedia
 libs/noahqpe       the Qt/Embedded 2.3 + Qtopia pieces the apps need, as Qt 6
-assets/QtPalmtop   pictures, help, themes (firmware /mnt/ProgFS/QtPalmtop)
-assets/Data        sounds (firmware /mnt/Data)
-assets/fonts       the device bitmap fonts, converted (see below)
-scripts            convert-fonts.py, build-hfsong.py (guest/: the device-side capture tool)
+assets/            not in the repository: the firmware files, see "Vendor files" below
+  QtPalmtop/       pictures, help, themes (firmware /mnt/ProgFS/QtPalmtop)
+  Data/            sounds (firmware /mnt/Data)
+  fonts/           the device bitmap fonts, converted (see "Fonts")
+scripts            import-assets.py (+ assets.txt), convert-fonts.py, build-hfsong.py
+                   (guest/: the device-side capture tool)
 tests              QtTest suites (ctest)
 ```
+
+## Vendor files
+
+The pictures, translations, help, themes, sounds and fonts belong to the vendor and are
+not committed. Import them from an extracted NP1501 firmware root filesystem (the tree
+containing `mnt/ProgFS` and `mnt/Data`):
+
+```sh
+python3 scripts/import-assets.py <rootfs> [--hfsong-dump <glyphdump output>]
+```
+
+It copies the files listed in `scripts/assets.txt` into `assets/` and converts the fonts
+(see "Fonts"; needs `fonttosfnt` and Python fontTools, plus PIL for `--hfsong-dump`).
+The HF_Song glyphs cannot be extracted from the firmware files, only captured on the
+device or its VM; without a capture the display uses the host Song font. CMake warns when
+the asset trees are missing.
 
 ## Building
 
 ```sh
+python3 scripts/import-assets.py <rootfs>
 cmake -S . -B build -DCMAKE_PREFIX_PATH=/opt/Qt/6.12.1/gcc_64
 cmake --build build -j
 ctest --test-dir build
@@ -70,22 +89,23 @@ used before, and draws them pixel for pixel.
 
 - **noah** matches use the real device glyphs, converted with `scripts/convert-fonts.py`
   (BDF → `.otb` with `fonttosfnt`, Qt 2 metrics; one family per size, `No12`/`No16`/`No24`).
-  Regenerate them with:
+  `import-assets.py` runs it; on its own:
 
   ```sh
-  python3 scripts/convert-fonts.py <firmware>/mnt/ProgFS/qt-2.3.10/lib/fonts assets/fonts
+  python3 scripts/convert-fonts.py <rootfs>/mnt/ProgFS/qt-2.3.10/lib/fonts assets/fonts
   ```
 
   (`fonttosfnt` from xfonts-utils and Python fontTools must be installed.)
 - **HF_Song** is a Hifont MiniType font only the vendor's FreeType can open. Its glyphs
-  at the sizes the apps use (32 px: SciCal's simple display) were captured on the device:
+  at the sizes the apps use (32 px: SciCal's simple display) can be captured on the device:
   `scripts/guest/glyphdump.cpp` (cross-built against the vendor `libqte`, run on the VM
   with the vendor `qt-2.3.10/lib/libfreetype.so.6.3.8` preloaded) prints each glyph's
   anti-aliased coverage, and `scripts/build-hfsong.py <dump> assets/fonts/hfsong_32.otb`
-  turns that into a colour bitmap strike (CBDT; Qt's FreeType engine draws grayscale EBDT
+  (or `import-assets.py --hfsong-dump <dump>`) turns that into a colour bitmap strike (CBDT; Qt's FreeType engine draws grayscale EBDT
   strikes wrongly), family `HFSong32`, drawn black. The strike stores each device pixel as
   2×2 pixels and is drawn at half size: Qt mis-scales colour strikes drawn at exactly their
-  own size on high-DPI screens (they came out too small), and halving is still exact. Other sizes and characters, and
+  own size on high-DPI screens (they came out too small), and halving is still exact.
+  Without a capture, other sizes and characters, and
   **simsun**, fall back to `NOAH_SONG_FONT_FAMILY` (a serif CJK font), **HF_ZhiHei** to
   `NOAH_FONT_FAMILY`, at the exact pixel size.
 
