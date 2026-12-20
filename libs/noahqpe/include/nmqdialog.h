@@ -33,7 +33,8 @@ public:
     void setClientSize(int w, int h);
     QSize clientSize() const;
     // Qt/Embedded's showMaximized() with the device decoration: the client area fills the
-    // screen below the title strip (title at the top edge, the borders off screen).
+    // screen below the title strip (title at the top edge, the borders off screen). On a
+    // desktop the application's main window stands for the screen.
     void showQpeMaximized();
     // Qt 2 WStyle_ContextHelp: the title bar's Help button, which opens the help page
     // <application>-<objectName>.html, <objectName>.html or <application>.html.

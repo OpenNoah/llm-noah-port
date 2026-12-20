@@ -1,4 +1,5 @@
 #include "nmqdialog.h"
+#include "qpeapplication.h"
 #include <QCoreApplication>
 #include "noahpaths.h"
 #include "nmhelpbrowser.h"
@@ -77,11 +78,38 @@ QSize NMQDialog::clientSize() const
     return client_->size();
 }
 
+namespace {
+
+// The "screen" a maximized window fills and dialogs are kept on. On a device-sized display
+// (QPEApplication::showMainWidget maximizes the main window there) that is the screen. On a
+// desktop the main window is a normal window of the device's size, and it stands for the
+// device screen: its title bar and client area for a decorated main window (whose borders
+// lie off the device screen), else its client area.
+QRect deviceScreen(const QWidget *self)
+{
+    const QScreen *s = QGuiApplication::primaryScreen();
+    if (!s)
+        return QRect(0, 0, 320, 240);
+    if (s->geometry().width() <= 350)
+        return s->availableGeometry();
+    const QWidget *top = nullptr;
+    if (auto *app = qobject_cast<QPEApplication *>(QCoreApplication::instance()))
+        top = app->mainWidget();
+    if (!top || top == self || !top->isVisible())
+        top = self->parentWidget() ? self->parentWidget()->window() : nullptr;
+    if (!top || top == self || !top->isVisible())
+        return s->availableGeometry();
+    if (auto *d = qobject_cast<const NMQDialog *>(top))
+        return QRect(d->client()->mapToGlobal(QPoint(0, -NMTitleBar::TitleHeight)),
+                     QSize(d->client()->width(), d->client()->height() + NMTitleBar::TitleHeight));
+    return top->geometry();
+}
+
+} // namespace
+
 void NMQDialog::showQpeMaximized()
 {
-    QRect area(0, 0, 320, 240);
-    if (QScreen *s = QGuiApplication::primaryScreen())
-        area = s->availableGeometry();
+    const QRect area = deviceScreen(this);
     placed_ = true;
     setClientSize(area.width(), area.height() - NMTitleBar::TitleHeight);
     move(area.x() - BorderLeft, area.y() - BorderTop);
@@ -132,8 +160,8 @@ void NMQDialog::showEvent(QShowEvent *e)
             else
                 area = top->frameGeometry();
         }
-        else if (QScreen *s = QGuiApplication::primaryScreen())
-            area = s->availableGeometry();
+        else
+            area = deviceScreen(this);
         if (area.isValid()) {
             const QSize cs(width() - BorderLeft - BorderRight,
                            height() - BorderTop - NMTitleBar::TitleHeight - BorderBottom);
@@ -143,19 +171,17 @@ void NMQDialog::showEvent(QShowEvent *e)
             // - extraw, and p.x >= 0 (likewise for y). A dialog as tall as the screen
             // (rmanager: 214 + title) therefore has its frame at y 0, title bar visible.
             const int extraw = BorderLeft, extrah = BorderTop + NMTitleBar::TitleHeight;
-            QRect desk = area;
-            if (QScreen *s = QGuiApplication::primaryScreen())
-                desk = s->geometry();
+            const QRect desk = deviceScreen(this);
             QPoint p(area.x() + area.width() / 2 - cs.width() / 2 - extraw,
                      area.y() + area.height() / 2 - cs.height() / 2 - extrah);
-            if (p.x() + extraw + cs.width() > desk.width())
-                p.setX(desk.width() - cs.width() - extraw);
-            if (p.x() < 0)
-                p.setX(0);
-            if (p.y() + extrah + cs.height() > desk.height())
-                p.setY(desk.height() - cs.height() - extrah);
-            if (p.y() < 0)
-                p.setY(0);
+            if (p.x() + extraw + cs.width() > desk.right() + 1)
+                p.setX(desk.right() + 1 - cs.width() - extraw);
+            if (p.x() < desk.x())
+                p.setX(desk.x());
+            if (p.y() + extrah + cs.height() > desk.bottom() + 1)
+                p.setY(desk.bottom() + 1 - cs.height() - extrah);
+            if (p.y() < desk.y())
+                p.setY(desk.y());
             move(p);
         }
     }
