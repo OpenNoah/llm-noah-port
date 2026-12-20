@@ -3,8 +3,11 @@
 #include "noahfonts.h"
 #include "noahpaths.h"
 #include "noahtheme.h"
+#include "nmqdialog.h"
 
 #include <QByteArray>
+#include <QGuiApplication>
+#include <QScreen>
 #include <cstdlib>
 #include <cstring>
 
@@ -58,4 +61,18 @@ void QPEApplication::setInputMethodHint(QWidget *, InputMethodHint)
 QPEApplication::InputMethodHint QPEApplication::inputMethodHint(QWidget *)
 {
     return Normal;
+}
+
+void QPEApplication::showMainWidget(QWidget *w, bool nomaximize)
+{
+    mainWidget_ = w;
+    const QScreen *screen = QGuiApplication::primaryScreen();
+    if (nomaximize || !screen || screen->geometry().width() > 350) {
+        w->show();
+        return;
+    }
+    if (auto *dialog = qobject_cast<NMQDialog *>(w))
+        dialog->showQpeMaximized();
+    else
+        w->showMaximized();
 }

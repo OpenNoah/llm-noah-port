@@ -6,7 +6,8 @@
  * bottom), and the NMTitleBar (caption = windowTitle(), Close button) on top. Content goes
  * into client(). setClientSize() sizes the dialog for a given client size; on show the
  * client area is centred over the parent window (Qt/Embedded centres the dialog widget,
- * which is the client area).
+ * which is the client area). showQpeMaximized() shows it as Qt/Embedded shows a maximized
+ * window (QPEApplication::showMainWidget on the device).
  */
 #ifndef NOAH_NMQDIALOG_H
 #define NOAH_NMQDIALOG_H
@@ -31,6 +32,9 @@ public:
     NMTitleBar *titleBarWidget() const { return bar_; }
     void setClientSize(int w, int h);
     QSize clientSize() const;
+    // Qt/Embedded's showMaximized() with the device decoration: the client area fills the
+    // screen below the title strip (title at the top edge, the borders off screen).
+    void showQpeMaximized();
 
     enum { BorderLeft = 2, BorderRight = 2, BorderTop = 1, BorderBottom = 4 };   // BlueStormDecoration::metric
 

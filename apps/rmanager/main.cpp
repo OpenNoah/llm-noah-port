@@ -49,7 +49,7 @@ int main(int argc, char **argv)
         QCoreApplication::installTranslator(&translator);
 
     NMFileBrowser browser;
-    app.setMainWidget(&browser);
-    browser.show();
+    // OApplicationFactory (the vendor main): QPEApplication::showMainWidget.
+    app.showMainWidget(&browser);
     return app.exec();
 }

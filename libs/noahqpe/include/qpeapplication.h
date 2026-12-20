@@ -31,6 +31,10 @@ public:
 
     // Qt 2 API: the main widget is shown by the caller; quitting on its close is Qt's default.
     void setMainWidget(QWidget *w) { mainWidget_ = w; }
+    // Opie's showMainWidget (show_mx): on a screen at most 350 pixels wide (the device; Opie
+    // keeps no window positions there) the widget is shown maximized unless nomaximize;
+    // on a larger (desktop) screen it is shown as a window.
+    void showMainWidget(QWidget *w, bool nomaximize = false);
     QWidget *mainWidget() const { return mainWidget_; }
 
 private:
