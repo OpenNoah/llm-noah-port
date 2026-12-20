@@ -15,6 +15,15 @@ Qt's FreeType engine mishandles grayscale EBDT strikes (it draws the 8-bit sampl
 rows), but draws colour bitmap glyphs as they are. The text is always drawn black (the
 pen colour does not apply to colour glyphs; the device's display text is black).
 
+The strike holds the glyphs at twice the size, each device pixel as 2x2 pixels (ppem and
+line height doubled); Noah::deviceFont asks for half the strike's line height. Qt scales
+colour bitmap strikes by (requested pixel size / strike line height): 0.5 here, and the
+smooth halving of doubled pixels gives back the device pixels exactly. A strike at 1x
+drawn at factor 1 would also be exact at scale 1, but Qt does not apply the painter's
+scale to colour bitmap glyphs whose factor is exactly 1: on a scaled screen (high DPI)
+they came out at their native size in device pixels, i.e. too small. At scale 2 the
+doubled pixels are drawn as they are.
+
 Metrics: FONT_DESCENT is the device descent + 1, as for the noah fonts (convert-fonts.py),
 so that Qt 6's line height (ascent + descent) equals Qt 2's (ascent + descent + 1).
 
@@ -57,6 +66,9 @@ def ink_box(w, h, data):
     return min(xs), min(ys), max(xs) + 1, max(ys) + 1
 
 
+S = 2   # strike scale (see above)
+
+
 def main():
     dump, out = sys.argv[1], sys.argv[2]
     (dev_family, size, ascent, descent), glyphs = read_dump(dump)
@@ -66,28 +78,32 @@ def main():
     # the gray values replace it below).
     boxes = {}
     bdf = ["STARTFONT 2.1", "FONT -Noah-%s-Medium-R-Normal--%d-%d-75-75-P-0-ISO10646-1"
-           % (family, size, size * 10),
-           "SIZE %d 75 75" % size, "FONTBOUNDINGBOX %d %d 0 %d" % (size * 2, ascent + descent, -descent),
+           % (family, S * size, S * size * 10),
+           "SIZE %d 75 75" % (S * size),
+           "FONTBOUNDINGBOX %d %d 0 %d" % (S * size * 2, S * (ascent + descent), -S * descent),
            "STARTPROPERTIES 7", 'FAMILY_NAME "%s"' % family, 'WEIGHT_NAME "Medium"', 'SLANT "R"',
-           "FONT_ASCENT %d" % ascent, "FONT_DESCENT %d" % (descent + 1),
+           "FONT_ASCENT %d" % (S * ascent), "FONT_DESCENT %d" % (S * (descent + 1)),
            'CHARSET_REGISTRY "ISO10646"', 'CHARSET_ENCODING "1"', "ENDPROPERTIES",
            "CHARS %d" % len(glyphs)]
     for u, adv, x0, w, h, data in glyphs:
         box = ink_box(w, h, data)
         bdf += ["STARTCHAR U+%04X" % u, "ENCODING %d" % u, "SWIDTH %d 0" % (adv * 1000 // size),
-                "DWIDTH %d 0" % adv]
+                "DWIDTH %d 0" % (S * adv)]
         if box is None:
             bdf += ["BBX 0 0 0 0", "BITMAP", "ENDCHAR"]
             continue
         bx0, by0, bx1, by1 = box
         bw, bh = bx1 - bx0, by1 - by0
-        boxes[u] = (bw, bh, bytes(data[y * w + x] for y in range(by0, by1) for x in range(bx0, bx1)))
+        # Each pixel as SxS pixels.
+        boxes[u] = (S * bw, S * bh, bytes(data[y * w + x]
+                                          for y in range(by0, by1) for _ in range(S)
+                                          for x in range(bx0, bx1) for _ in range(S)))
         # BBX: width height xoff yoff (yoff: bottom edge relative to the baseline).
-        bdf += ["BBX %d %d %d %d" % (bw, bh, bx0 - x0, ascent - by1), "BITMAP"]
+        bdf += ["BBX %d %d %d %d" % (S * bw, S * bh, S * (bx0 - x0), S * (ascent - by1)), "BITMAP"]
         for y in range(by0, by1):
-            bits = "".join("1" if data[y * w + x] else "0" for x in range(bx0, bx1))
+            bits = "".join(("1" if data[y * w + x] else "0") * S for x in range(bx0, bx1))
             bits += "0" * (-len(bits) % 8)
-            bdf.append("%0*X" % (len(bits) // 4, int(bits, 2)))
+            bdf += ["%0*X" % (len(bits) // 4, int(bits, 2))] * S
         bdf.append("ENDCHAR")
     bdf.append("ENDFONT")
 
@@ -98,13 +114,13 @@ def main():
         subprocess.run(["fonttosfnt", "-c", "-o", mono, src], check=True, stderr=subprocess.DEVNULL)
         font = TTFont(mono)
 
-    # The colour strike: ppem = the pixel size (fonttosfnt derives it from the line
-    # height), 32-bit depth, image format 17 (small metrics + PNG).
+    # The colour strike: ppem = the (doubled) pixel size (fonttosfnt derives it from the
+    # line height), 32-bit depth, image format 17 (small metrics + PNG).
     cmap = font.getBestCmap()
     by_name = {cmap[u]: v for u, v in boxes.items()}
     eblc, ebdt = font["EBLC"], font["EBDT"]
     for strike in eblc.strikes:
-        strike.bitmapSizeTable.ppemX = strike.bitmapSizeTable.ppemY = size
+        strike.bitmapSizeTable.ppemX = strike.bitmapSizeTable.ppemY = S * size
         strike.bitmapSizeTable.bitDepth = 32
         for sub in strike.indexSubTables:
             sub.imageFormat = 17

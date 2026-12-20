@@ -208,9 +208,10 @@ QFont deviceFont(const QString &family, int pointSize, int weight, bool italic)
         const QString hf = QStringLiteral("HFSong%1").arg(pointSize);
         if (QFontDatabase::families().contains(hf)) {
             f = QFont(hf);
-            // Qt scales a colour bitmap strike by pixel size / strike height; the strike's
-            // height is Qt 2's line height (ascent + descent + 1 = size + 1 for the FreeType
-            // renderer, see scripts/build-hfsong.py), so this draws it unscaled.
+            // Qt scales a colour bitmap strike by pixel size / strike line height. The strike
+            // holds the glyphs at twice the size, its line height twice Qt 2's (ascent +
+            // descent + 1 = size + 1 for the FreeType renderer); this asks for half of it,
+            // which gives the device pixels at scale 1 (see scripts/build-hfsong.py).
             f.setPixelSize(pointSize + 1);
             f.setFamilies({ hf, songFontFamily() });
             qCDebug(lcFonts) << family << pointSize << weight << italic << "-> HF_Song as" << hf;

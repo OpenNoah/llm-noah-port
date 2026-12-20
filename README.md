@@ -83,7 +83,9 @@ used before, and draws them pixel for pixel.
   with the vendor `qt-2.3.10/lib/libfreetype.so.6.3.8` preloaded) prints each glyph's
   anti-aliased coverage, and `scripts/build-hfsong.py <dump> assets/fonts/hfsong_32.otb`
   turns that into a colour bitmap strike (CBDT; Qt's FreeType engine draws grayscale EBDT
-  strikes wrongly), family `HFSong32`, drawn black. Other sizes and characters, and
+  strikes wrongly), family `HFSong32`, drawn black. The strike stores each device pixel as
+  2×2 pixels and is drawn at half size: Qt mis-scales colour strikes drawn at exactly their
+  own size on high-DPI screens (they came out too small), and halving is still exact. Other sizes and characters, and
   **simsun**, fall back to `NOAH_SONG_FONT_FAMILY` (a serif CJK font), **HF_ZhiHei** to
   `NOAH_FONT_FAMILY`, at the exact pixel size.
 
