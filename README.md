@@ -22,7 +22,8 @@ assets/            not in the repository: the firmware files, see "Vendor files"
 scripts            import-assets.py (+ assets.txt), convert-fonts.py, build-hfsong.py
                    (guest/: the device-side capture tool)
 tests              QtTest suites (ctest)
-docs               notes (hifont-mtf.md: the HF_Song/HF_ZhiHei MTF fonts)
+docs               notes (hifont-mtf.md: the HF_Song/HF_ZhiHei MTF fonts;
+                   windows-deploy.md: packaging for Windows)
 ```
 
 ## Vendor files
