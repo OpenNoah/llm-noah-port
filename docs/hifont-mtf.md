@@ -1,10 +1,28 @@
 # Hifont MiniType (.mtf) fonts: notes for a later conversion
 
-Status: **on hold**. The ports currently draw HF_Song from glyphs captured on the device
-(`scripts/guest/glyphdump.cpp` + `scripts/build-hfsong.py`, 32 px only, see the README's
-Fonts section). Converting the MTF fonts themselves into an ordinary TrueType font would give
-every size and every character. This file records what is known so far and where the work
-stopped.
+Status: **converted.** The fonts were converted to TrueType outside this repository, by the
+same route as below (dump through the vendor FreeType under qemu, then fontTools), with
+bitmap-only glyphs and the full character map handled. The result, `HF_Song.ttf` and
+`HF_ZhiHei.ttf`, is vendor data like the other fonts: not committed, copied into
+`assets/fonts` (`import-assets.py --hf-fonts DIR`). `Noah::deviceFont` maps HF_Song /
+HF_ZhiHei to them; the glyph capture (`scripts/guest/glyphdump.cpp` +
+`scripts/build-hfsong.py`) remains the fallback for HF_Song.
+
+Checked against the device (SciCal's 32 px display, 137 captured characters): the advances are
+the font's advance truncated to whole pixels on the device; with FreeType unhinted the
+glyphs match the device's anti-aliased glyphs (88 pixel-exact, the rest within small
+coverage differences; 7 glyphs whose outline starts left of the pen, `& / 9 A V Y _`, sit
+1 px further right on the device). FreeType's autohinter matches worse, so the device's
+`MT_do_hinting` does little at this size. Qt 6 draws the font with fractional advances, so
+port text is slightly wider than the device's; that is accepted (sharper on scaled screens).
+
+Qt 6 and the 12/16/24 px strikes: Qt uses the outlines (anti-aliased) at every size, and
+even without anti-aliasing it spaces strike glyphs by the outline advances, not the
+strikes' own (wider) ones. No ported app uses HF_Song at those sizes.
+
+The rest of this file is the earlier investigation, kept for reference (some of its guesses
+were corrected by the conversion: the "failing" glyphs 32835-52784 are bitmap-only glyphs,
+and the cmap iterator misses characters; look them up per code point).
 
 ## The fonts
 

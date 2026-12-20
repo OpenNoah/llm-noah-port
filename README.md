@@ -22,7 +22,7 @@ assets/            not in the repository: the firmware files, see "Vendor files"
 scripts            import-assets.py (+ assets.txt), convert-fonts.py, build-hfsong.py
                    (guest/: the device-side capture tool)
 tests              QtTest suites (ctest)
-docs               notes (hifont-mtf.md: converting the HF_Song/HF_ZhiHei MTF fonts, on hold)
+docs               notes (hifont-mtf.md: the HF_Song/HF_ZhiHei MTF fonts)
 ```
 
 ## Vendor files
@@ -32,14 +32,15 @@ not committed. Import them from an extracted NP1501 firmware root filesystem (th
 containing `mnt/ProgFS` and `mnt/Data`):
 
 ```sh
-python3 scripts/import-assets.py <rootfs> [--hfsong-dump <glyphdump output>]
+python3 scripts/import-assets.py <rootfs> [--hf-fonts <dir>] [--hfsong-dump <glyphdump output>]
 ```
 
 It copies the files listed in `scripts/assets.txt` into `assets/` and converts the fonts
 (see "Fonts"; needs `fonttosfnt` and Python fontTools, plus PIL for `--hfsong-dump`).
-The HF_Song glyphs cannot be extracted from the firmware files, only captured on the
-device or its VM; without a capture the display uses the host Song font. CMake warns when
-the asset trees are missing.
+HF_Song and HF_ZhiHei need converting to TrueType first (`docs/hifont-mtf.md`);
+`--hf-fonts` copies `HF_Song.ttf` / `HF_ZhiHei.ttf` from a directory. Without them HF_Song
+uses a device glyph capture if given, else the host Song font. CMake warns when the asset
+trees are missing.
 
 ## Building
 
@@ -97,7 +98,14 @@ used before, and draws them pixel for pixel.
   ```
 
   (`fonttosfnt` from xfonts-utils and Python fontTools must be installed.)
-- **HF_Song** is a Hifont MiniType font only the vendor's FreeType can open. Its glyphs
+- **HF_Song / HF_ZhiHei** are Hifont MiniType fonts only the vendor's FreeType can open.
+  Converted to TrueType (`HF_Song.ttf`, `HF_ZhiHei.ttf` in `assets/fonts`, see
+  `docs/hifont-mtf.md`) they are drawn as scalable fonts with Qt's rendering: anti-aliased,
+  unhinted, fractional advances. The shapes are the device's; text is slightly wider than on
+  the device (it truncates each advance to whole pixels: `1234567890` at 32 px is 5 px
+  wider) and stays sharp on scaled screens. Fidelity is traded for sharpness here on
+  purpose.
+- **Fallback for HF_Song without the TrueType file:** its glyphs
   at the sizes the apps use (32 px: SciCal's simple display) can be captured on the device:
   `scripts/guest/glyphdump.cpp` (cross-built against the vendor `libqte`, run on the VM
   with the vendor `qt-2.3.10/lib/libfreetype.so.6.3.8` preloaded) prints each glyph's

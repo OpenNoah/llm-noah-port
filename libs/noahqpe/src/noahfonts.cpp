@@ -71,8 +71,10 @@ bool loadDeviceFonts()
         qCWarning(lcFonts, "device font directory not found (set NOAH_FONT_DIR); using host fonts");
         return false;
     }
-    // noah_*.otb: the noah fonts; hfsong_<px>.otb: HF_Song captured from the device.
+    // noah_*.otb: the noah fonts; HF_Song.ttf, HF_ZhiHei.ttf: the Hifont MiniType fonts
+    // converted to TrueType; hfsong_<px>.otb: HF_Song captured from the device (fallback).
     const QStringList files = QDir(dir).entryList({ QStringLiteral("noah_*.otb"),
+                                                    QStringLiteral("HF_*.ttf"),
                                                     QStringLiteral("hfsong_*.otb") },
                                                   QDir::Files, QDir::Name);
     for (const QString &f : files) {
@@ -202,8 +204,26 @@ QFont deviceFont(const QString &family, int pointSize, int weight, bool italic)
                          << c->weight << c->italic << (c->qpf ? "qpf" : "bdf");
         return f;
     }
+    if ((c->kind == HFSong || c->kind == HFZhiHei) && loadDeviceFonts()) {
+        // The converted outline font. Drawn with Qt's own rendering (anti-aliased, unhinted,
+        // fractional advances) rather than the device's: the shapes are the device's, the
+        // spacing is slightly wider (the device truncates each advance to whole pixels), and
+        // it stays sharp on scaled screens. The faces are regular only; the device does not
+        // embolden them, so the requested weight is not applied.
+        const QString hf = QLatin1String(c->family);
+        if (QFontDatabase::families().contains(hf)) {
+            f = QFont(hf);
+            f.setPixelSize(pointSize);
+            f.setWeight(QFont::Normal);
+            f.setHintingPreference(QFont::PreferNoHinting);
+            f.setStyleStrategy(QFont::PreferAntialias);
+            f.setFamilies({ hf, c->kind == HFSong ? songFontFamily() : fontFamily() });
+            qCDebug(lcFonts) << family << pointSize << weight << italic << "->" << hf;
+            return f;
+        }
+    }
     if (c->kind == HFSong && loadDeviceFonts()) {
-        // A strike captured from the device at this pixel size: its anti-aliased glyphs;
+        // Without the converted font: a strike captured from the device at this pixel size: its anti-aliased glyphs;
         // characters it lacks come from the host Song face.
         const QString hf = QStringLiteral("HFSong%1").arg(pointSize);
         if (QFontDatabase::families().contains(hf)) {

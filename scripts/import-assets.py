@@ -9,12 +9,13 @@ with the device layout:
   assets/Data       <- <rootfs>/mnt/Data               (the files listed in assets.txt)
   assets/fonts      <- <rootfs>/mnt/ProgFS/qt-2.3.10/lib/fonts, converted by convert-fonts.py
 
-HF_Song cannot be converted from the firmware (see build-hfsong.py): its glyphs have to be
-captured on the device or its VM with scripts/guest/glyphdump.cpp. Pass such a capture with
---hfsong-dump to build assets/fonts/hfsong_<size>.otb as well; without it, the apps draw
-HF_Song text with the host Song face.
+HF_Song and HF_ZhiHei are Hifont MiniType (.mtf) fonts. Converted to TrueType (HF_Song.ttf,
+HF_ZhiHei.ttf, see docs/hifont-mtf.md), they are copied into assets/fonts with --hf-fonts DIR.
+Without them, HF_Song falls back to a glyph capture from the device or its VM
+(scripts/guest/glyphdump.cpp; --hfsong-dump builds assets/fonts/hfsong_<size>.otb), then to
+the host Song face; HF_ZhiHei falls back to the host sans face.
 
-usage: import-assets.py <rootfs> [--dest DIR] [--hfsong-dump FILE ...]
+usage: import-assets.py <rootfs> [--dest DIR] [--hf-fonts DIR] [--hfsong-dump FILE ...]
 """
 import argparse
 import os
@@ -38,6 +39,8 @@ def main():
     ap.add_argument("rootfs", help="extracted firmware root (contains mnt/ProgFS, mnt/Data)")
     ap.add_argument("--dest", default=os.path.join(HERE, os.pardir, "assets"),
                     help="output directory (default: assets/ in the source tree)")
+    ap.add_argument("--hf-fonts", metavar="DIR",
+                    help="directory holding the converted HF_Song.ttf / HF_ZhiHei.ttf")
     ap.add_argument("--hfsong-dump", action="append", default=[],
                     help="glyphdump output of HF_Song (repeatable, one per size)")
     args = ap.parse_args()
@@ -69,6 +72,13 @@ def main():
     os.makedirs(fonts, exist_ok=True)
     subprocess.run([sys.executable, "-I", os.path.join(HERE, "convert-fonts.py"),
                     os.path.join(args.rootfs, "mnt/ProgFS/qt-2.3.10/lib/fonts"), fonts], check=True)
+    if args.hf_fonts:
+        for name in ("HF_Song.ttf", "HF_ZhiHei.ttf"):
+            src = os.path.join(args.hf_fonts, name)
+            if os.path.isfile(src):
+                shutil.copyfile(src, os.path.join(fonts, name))
+            else:
+                print("not found: " + src, file=sys.stderr)
     for dump in args.hfsong_dump:
         # The output name follows the dump's pixel size (its "F family size ..." line).
         with open(dump, encoding="latin-1") as f:
