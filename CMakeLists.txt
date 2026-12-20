@@ -30,6 +30,7 @@ foreach(_dir NOAH_QPE_DIR NOAH_DATA_DIR NOAH_FONT_DIR)
 endforeach()
 
 include(GNUInstallDirs)
+install(FILES noah.env.example DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY assets/QtPalmtop assets/Data assets/fonts DESTINATION ${CMAKE_INSTALL_DATADIR}/noah
         OPTIONAL)
 

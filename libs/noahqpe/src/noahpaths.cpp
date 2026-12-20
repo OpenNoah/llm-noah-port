@@ -103,7 +103,7 @@ QString picPath(const QString &rel)
 QString helpFile(const QString &app, const QString &window)
 {
     QStringList langs;
-    const QString sys = QLocale::system().name();       // e.g. zh_CN
+    const QString sys = QLocale().name();       // e.g. zh_CN (Noah::applyLocale)
     langs << sys << sys.left(2) << QStringLiteral("zh_CN") << QStringLiteral("en");
     const QString base = qpeDir() + QStringLiteral("/help/");
     for (const QString &l : langs) {

@@ -8,6 +8,7 @@ set(NOAHQPE_HEADERS
     include/noahpaths.h
     include/noahtheme.h
     include/noahstyle.h
+    include/noahenv.h
     include/qpeapplication.h
     include/qt2lineedit.h
     include/windowdecorationinterface.h
@@ -26,6 +27,7 @@ set(NOAHQPE_SOURCES
     src/noahpaths.cpp
     src/noahtheme.cpp
     src/noahstyle.cpp
+    src/noahenv.cpp
     src/qpeapplication.cpp
     src/qt2lineedit.cpp
     src/nmtitlebuttonsinterface.cpp

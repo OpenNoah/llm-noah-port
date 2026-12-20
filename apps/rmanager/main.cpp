@@ -29,7 +29,7 @@ int main(int argc, char **argv)
     bool loaded = false;
     {
         const QString i18nDir = Noah::qpeDir() + QStringLiteral("/i18n/");
-        QString loc = QLocale::system().name();
+        QString loc = QLocale().name();   // LANG etc., also on Windows (Noah::applyLocale)
         QString path = i18nDir + loc + QStringLiteral("/");
         QString name = QStringLiteral("rmanager_") + loc + QStringLiteral(".qm");
         if (!QFile::exists(path + name)) {

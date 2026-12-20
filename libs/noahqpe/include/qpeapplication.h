@@ -2,7 +2,8 @@
  * QPEApplication for the Qt6 ports: the subset of the Qtopia/Opie class that the NP1501
  * applications use, on top of QApplication.
  *
- * The constructor sets up what the device's qpe environment provides: the device fonts
+ * The constructor first reads the noah.env settings files and applies the locale
+ * variables (noahenv.h), then sets up what the device's qpe environment provides: the device fonts
  * (Noah::defaultFont), the widget theme (Noah::applyTheme), and an optional integer scale
  * of the 320x240 user interface for desktop screens (--scale N or $NOAH_SCALE; it sets
  * QT_SCALE_FACTOR before Qt starts).

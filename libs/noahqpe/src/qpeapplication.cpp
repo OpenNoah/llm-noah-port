@@ -1,5 +1,6 @@
 #include "qpeapplication.h"
 
+#include "noahenv.h"
 #include "noahfonts.h"
 #include "noahpaths.h"
 #include "noahtheme.h"
@@ -11,9 +12,13 @@
 #include <cstdlib>
 #include <cstring>
 
-// Runs before QApplication is constructed: --scale N / $NOAH_SCALE become QT_SCALE_FACTOR.
+// Runs before QApplication is constructed: the noah.env files (noahenv.h), then
+// --scale N / $NOAH_SCALE become QT_SCALE_FACTOR.
+static QStringList envFiles;
+
 static int &preInit(int &argc, char **argv)
 {
+    envFiles = Noah::loadEnvFiles(argc > 0 ? argv[0] : nullptr);
     QByteArray scale = qgetenv("NOAH_SCALE");
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--scale") == 0 && i + 1 < argc) {
@@ -40,6 +45,9 @@ static int &preInit(int &argc, char **argv)
 QPEApplication::QPEApplication(int &argc, char **argv, Type)
     : QApplication(preInit(argc, argv), argv)
 {
+    if (!envFiles.isEmpty())
+        qInfo("noahqpe: settings from %s", qPrintable(envFiles.join(QStringLiteral(", "))));
+    Noah::applyLocale();
     Noah::applyTheme(this);
     // After the theme: QApplication::setStyle refills the per-class fonts from the platform
     // theme (menus, message boxes, ...); setFont without a class name clears them, so every

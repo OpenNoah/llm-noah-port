@@ -33,7 +33,7 @@ int ScicalProgram(int argc, char **argv)
     bool loaded = false;
     {
         const QString i18nDir = g_CJGS_Opie_Path + QStringLiteral("/i18n/");
-        QString loc = QLocale::system().name();
+        QString loc = QLocale().name();   // LANG etc., also on Windows (Noah::applyLocale)
         QString strPathSep = i18nDir + loc + QStringLiteral("/");
         QString strName = QStringLiteral("libcalc_") + loc + QStringLiteral(".qm");
         bool found = QFile::exists(strPathSep + strName);

@@ -73,6 +73,15 @@ pointed elsewhere with an environment variable:
 | `NOAH_FONT_FAMILY` | host fallback for the device's "noah" fonts | `Helvetica` |
 | `NOAH_SONG_FONT_FAMILY` | fallback for HF_Song | `Noto Serif CJK SC` |
 | `NOAH_SCALE`, `--scale N` | `QT_SCALE_FACTOR` | off |
+| `LANG` (`LC_ALL`, `LC_MESSAGES`) | language of the translations (`zh_CN` as on the device) | the system's |
+
+The same variables (and any other, e.g. Qt's) can be given in a `noah.env` file of
+`KEY=VALUE` lines, read before Qt starts (`libs/noahqpe/src/noahenv.cpp`): next to the
+executable, then `<user config dir>/noah/noah.env` (`~/.config/noah`, `%LOCALAPPDATA%\noah`),
+then `$NOAH_ENV_FILE`; the environment overrides the files. `noah.env.example` (installed next
+to the executables) lists the common ones. The locale variables work on Windows too (Qt only
+reads them on Unix): they set Qt's default locale, from which the apps pick their
+translations. Without a Chinese locale the apps show their source strings, which are English.
 
 Logs: `QT_LOGGING_RULES="noah.fonts.debug=true"` shows how each font was matched;
 `scical.debug` traces the calculator's key handlers.
