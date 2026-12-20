@@ -33,83 +33,24 @@
 #include <QSettings>
 #include <QStorageInfo>
 #include <algorithm>
-#include <QShowEvent>
-#include <QStyledItemDelegate>
-
-namespace {
-
-// The two columns: the name (with the type icon) on the left, the size on the right. The
-// vendor's QListView drew them itself; a delegate keeps the list's own mouse handling (the
-// vendor's two-click opening relies on it).
-class RowDelegate : public QStyledItemDelegate
-{
-public:
-    explicit RowDelegate(NMFileView *view) : m_view(view) {}
-
-    void paint(QPainter *painter, const QStyleOptionViewItem &option,
-               const QModelIndex &index) const override
-    {
-        painter->fillRect(option.rect,
-                          option.state & QStyle::State_Selected ? option.palette.highlight()
-                                                                : option.palette.base());
-
-        const QFontMetrics fm(option.font);
-        const int cy = option.rect.center().y();
-        painter->setPen(option.palette.color(
-            option.state & QStyle::State_Selected ? QPalette::HighlightedText
-                                                  : QPalette::Text));
-
-        const QIcon icon = index.data(Qt::DecorationRole).value<QIcon>();
-        if (!icon.isNull())
-            icon.paint(painter, QRect(option.rect.left() + 2, cy - 8, 16, 16));
-
-        const int cols = m_view->columnCount();
-        const int sizeW = 60;
-        const int availW = cols == 3 ? 66 : 0;
-        const QString size = index.data(Qt::UserRole + 1).toString();
-        const QString avail = index.data(Qt::UserRole + 2).toString();
-        const QRect sizeRect(option.rect.right() - sizeW - availW - 4, option.rect.top(), sizeW,
-                             option.rect.height());
-        painter->drawText(sizeRect, Qt::AlignVCenter | Qt::AlignRight, size);
-        if (cols == 3) {
-            const QRect availRect(option.rect.right() - availW, option.rect.top(), availW - 4,
-                                  option.rect.height());
-            painter->drawText(availRect, Qt::AlignVCenter | Qt::AlignRight, avail);
-        }
-
-        const QRect nameRect(option.rect.left() + 22, option.rect.top(),
-                             option.rect.width() - 22 - sizeW - availW - 8,
-                             option.rect.height());
-        painter->drawText(nameRect, Qt::AlignVCenter | Qt::AlignLeft,
-                          fm.elidedText(index.data(Qt::DisplayRole).toString(), Qt::ElideRight,
-                                        nameRect.width()));
-    }
-
-    // The row spans the whole list width (the vendor's column 0 took the rest).
-    QSize sizeHint(const QStyleOptionViewItem &, const QModelIndex &) const override
-    {
-        return QSize(m_view->viewport()->width(), 20);
-    }
-
-private:
-    NMFileView *m_view;
-};
-
-} // namespace
+#include <QResizeEvent>
 
 using Rm::askYesNo;
 using Rm::warnOk;
 
 NMFileView::NMFileView(const QString &dir, QWidget *parent, bool hidden, bool symlinks,
                        bool thumbnails)
-    : QListWidget(parent), m_showHidden(hidden), m_showSymlinks(symlinks),
+    : Noah::Qt2ListView(parent), m_showHidden(hidden), m_showSymlinks(symlinks),
       m_showThumbnails(thumbnails)
 {
     setSelectionMode(QAbstractItemView::ExtendedSelection);
-    setUniformItemSizes(true);
-    setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    setSortingEnabled(false);
-    setItemDelegate(new RowDelegate(this));
+    // The vendor: setShowSortIndicator(TRUE), the Name and Size columns (width from the
+    // label, Maximum mode), Name in Manual mode, Size right-aligned.
+    addColumn(tr("Name"), -1);
+    addColumn(tr("Size"), -1);
+    setColumnWidthMode(0, Manual);
+    setColumnAlignment(1, Qt::AlignRight);
+    connect(this, &Noah::Qt2ListView::headerClicked, this, &NMFileView::sortByColumn);
     // The vendor watched the listed directory with dnotify (F_NOTIFY, SIGRTMIN+1) and
     // refreshed the list from the signal handler (updateDir()).
     m_watcher = new QFileSystemWatcher(this);
@@ -171,11 +112,22 @@ void NMFileView::generateDir(const QString &dir)
         QStorageInfo info(home);
         const double total = info.isValid() ? double(info.bytesTotal()) : 0.0;
         const double avail = info.isValid() ? double(info.bytesAvailable()) : 0.0;
+        // The vendor: the storage root has the total and usable size columns.
+        if (columns() == 2) {
+            removeColumn(1);
+            addColumn(tr("TotalSize"), -1);
+            addColumn(tr("UsableSize"), -1);
+            setColumnWidth(0, 170);
+            setColumnWidth(1, 60);
+            setColumnWidth(2, 80);
+            setColumnWidthMode(0, Manual);
+            setColumnAlignment(1, Qt::AlignRight);
+            setColumnAlignment(2, Qt::AlignRight);
+        }
         addItem(new NMFileItem(this, QCoreApplication::translate("QObject", "local"), total, avail));
         // The vendor: at /mnt the paste and new-folder buttons are off.
         m_enPaste = false;
         m_enNewFolder = false;
-        emit headersChanged();
     } else {
         m_atRoot = false;
         const QDir d(target);
@@ -184,13 +136,22 @@ void NMFileView::generateDir(const QString &dir)
         // The vendor: elsewhere paste follows the clipboard, new folder is on.
         m_enPaste = m_pasteMode != 0;
         m_enNewFolder = true;
+        if (columns() == 3) {
+            // Back to the single Size column.
+            removeColumn(1);
+            removeColumn(1);
+            addColumn(tr("Size"), -1);
+            setColumnWidth(0, 240);
+            setColumnWidth(1, 60);
+            setColumnWidthMode(0, Manual);
+            setColumnAlignment(1, Qt::AlignRight);
+        }
 
         // ".." (up; from $HOME to the storage root).
         {
             const QFileInfo up(m_currentDir + QStringLiteral("/.."));
             auto *item = new NMFileItem(this, up);
             item->setText(QStringLiteral(".."));
-            item->setData(Qt::UserRole + 1, QString());
             item->setIcon(NMFileTypeIconSet::Instance()->icon(QStringLiteral("UPDIRECT")));
             addItem(item);
         }
@@ -204,10 +165,10 @@ void NMFileView::generateDir(const QString &dir)
                 continue;
             addItem(new NMFileItem(this, fi));
         }
-        emit headersChanged();
     }
 
     sortItems(m_sortColumn, m_sortAscending);
+    setSortIndicator(m_sortColumn, m_sortAscending);
     // The first entry is selected (the vendor selects firstChild() unconditionally).
     if (count() > 0) {
         setCurrentRow(0);
@@ -215,19 +176,6 @@ void NMFileView::generateDir(const QString &dir)
     }
     emit dirChanged();
     currentItemChanged();
-}
-
-QStringList NMFileView::columnHeaders() const
-{
-    QStringList h;
-    h << tr("Name");
-    if (m_atRoot) {
-        h << tr("TotalSize");
-        h << tr("UsableSize");
-    } else {
-        h << tr("Size");
-    }
-    return h;
 }
 
 void NMFileView::sortByColumn(int column)
@@ -242,7 +190,7 @@ void NMFileView::sortByColumn(int column)
     sortItems(m_sortColumn, m_sortAscending);
     if (cur)
         setCurrentItem(cur);
-    emit headersChanged();
+    setSortIndicator(m_sortColumn, m_sortAscending);
 }
 
 void NMFileView::sortItems(int column, bool ascending)
@@ -296,11 +244,11 @@ void NMFileView::mouseDoubleClickEvent(QMouseEvent *)
     // The vendor opens on the second click of itemClicked(); nothing extra here.
 }
 
-void NMFileView::showEvent(QShowEvent *e)
+void NMFileView::listResizeEvent(QResizeEvent *)
 {
-    // The rows were laid out while the widget was hidden (viewport width 0); redo them.
-    doItemsLayout();
-    QListWidget::showEvent(e);
+    // The vendor's resizeEvent: column 0 takes the width the other columns and 20 pixels
+    // leave.
+    setColumnWidth(0, width() - frameWidth() * 2 - columnWidth(1) - columnWidth(2) - 20);
 }
 
 void NMFileView::itemClicked(QListWidgetItem *item)

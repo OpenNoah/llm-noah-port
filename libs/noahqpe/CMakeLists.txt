@@ -11,6 +11,7 @@ set(NOAHQPE_HEADERS
     include/noahenv.h
     include/qpeapplication.h
     include/qt2lineedit.h
+    include/qt2listview.h
     include/windowdecorationinterface.h
     include/nmtitlebuttonsinterface.h
     include/nmtitlebar.h
@@ -30,6 +31,7 @@ set(NOAHQPE_SOURCES
     src/noahenv.cpp
     src/qpeapplication.cpp
     src/qt2lineedit.cpp
+    src/qt2listview.cpp
     src/nmtitlebuttonsinterface.cpp
     src/nmtitlebar.cpp
     src/nmqmainwindow.cpp

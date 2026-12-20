@@ -141,7 +141,7 @@ void TestRmanager::view_storageRoot()
     NMFileView v(NMFileView::storageRoot());
     QVERIFY(v.atStorageRoot());
     QCOMPARE(v.count(), 1);
-    QCOMPARE(v.columnCount(), 3);
+    QCOMPARE(v.columns(), 3);
     auto *disk = static_cast<NMFileItem *>(v.item(0));
     QVERIFY(disk->isDisk());
     QVERIFY(!v.enNewFolder());
@@ -155,7 +155,7 @@ void TestRmanager::view_listing()
     NMFileView v(home());
     QVERIFY(!v.atStorageRoot());
     QCOMPARE(v.cd(), home());
-    QCOMPARE(v.columnCount(), 2);
+    QCOMPARE(v.columns(), 2);
     // ".." first, then the directories, then the files (by name).
     QCOMPARE(names(v), (QStringList{ "..", "alpha", "beta", "big.txt", "mid.txt", "small.txt" }));
     QVERIFY(v.enNewFolder());

@@ -57,30 +57,20 @@ void NMFileBrowser::init(const QString &dir)
     const bool keepOpen = cfg.value(QStringLiteral("Menu/KeepOpen"), QStringLiteral("TRUE")).toString() == QLatin1String("TRUE");
     Q_UNUSED(keepOpen)
 
+    // The vendor: a zone (QHBoxLayout: the icon label, which takes the width left over, and
+    // the 290x20 path label) above the list (QVBoxLayout); the zone is its layout's 20 pixels
+    // high, the list takes the rest.
     QWidget *zone = new QWidget(client());
-    zone->setGeometry(0, 0, 320, 24);
+    zone->setGeometry(0, 0, 320, 20);
     zone->setStyleSheet(QStringLiteral("background-color: #bec5ca;"));
-
     m_pIcon = new QLabel(zone);
-    m_pIcon->setGeometry(2, 2, 20, 20);
-
+    m_pIcon->setGeometry(0, 0, 30, 20);
+    m_pIcon->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     m_pPathShift = new NMShiftLabel(zone);
-    m_pPathShift->setGeometry(26, 2, 290, 20);
-
-    // The vendor's QListView shows a column header (文件名 / 大小 / 可用大小); NMFileHeader
-    // draws it above the list.
-    m_pHeader = new NMFileHeader(client());
-    m_pHeader->setGeometry(0, 24, 320, NMFileHeader::Height);
+    m_pPathShift->setGeometry(30, 0, 290, 20);
     fileView = new NMFileView(dir, client(), hidden, symlinks, false);
-    fileView->setGeometry(0, 24 + NMFileHeader::Height, 320, 190 - NMFileHeader::Height);
-    connect(m_pHeader, &NMFileHeader::clicked, fileView, &NMFileView::sortByColumn);
-    connect(fileView, &NMFileView::headersChanged, this, [this] {
-        m_pHeader->setColumns(fileView->columnHeaders());
-        m_pHeader->setSortColumn(fileView->sortColumn(), fileView->sortAscending());
-    });
-    m_pHeader->setColumns(fileView->columnHeaders());
-    m_pHeader->setSortColumn(fileView->sortColumn(), fileView->sortAscending());
-
+    fileView->setGeometry(0, 20, 320, 194);
+    fileView->setAllColumnsShowFocus(true);
     // The vendor window has context help (the "?" title-bar button).
     titleBarWidget()->setHelpVisible(true);
     connect(titleBarWidget(), &NMTitleBar::helpClicked, this, [this] {

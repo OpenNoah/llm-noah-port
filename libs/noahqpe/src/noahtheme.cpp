@@ -74,10 +74,12 @@ bool applyTheme(QApplication *app, const QString &nameIn)
     const QString sp = qpeDir() + QStringLiteral("/pics/np1000/system/style/");
     auto pic = [&](const char *n) { return QStringLiteral("url(\"%1%2.png\")").arg(sp, QLatin1String(n)); };
     // Arrows: Qt 2 centres them at (16 - 7) / 2 = 4, Qt 6 rounds up to 5.
+    // OThemeStyle::scrollBarMetrics: the slider moves over the length between the buttons
+    // less 1 (1 pixel of padding, which the groove picture covers), and is at least 12 pixels long.
     const QString css = QStringLiteral(
-        "QScrollBar:vertical { width: 16px; margin: 16px 0px 16px 0px; border: none;"
+        "QScrollBar:vertical { width: 16px; margin: 16px 0px 16px 0px; padding-bottom: 1px; border: none;"
         "  border-image: %1 0 0 0 0 stretch stretch; }"
-        "QScrollBar::handle:vertical { min-height: 13px; border-image: %2 3 3 3 3 stretch stretch;"
+        "QScrollBar::handle:vertical { min-height: 12px; border-image: %2 3 3 3 3 stretch stretch;"
         "  border-width: 3px; }"
         "QScrollBar::handle:vertical:pressed { border-image: %3 3 3 3 3 stretch stretch; }"
         "QScrollBar::sub-line:vertical, QScrollBar::add-line:vertical { height: 16px;"

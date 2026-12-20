@@ -1,5 +1,6 @@
 /*
- * NMFileView -- the file list of the file manager (rmanager). Base QListWidget.
+ * NMFileView -- the file list of the file manager (rmanager). Base Noah::Qt2ListView (the
+ * vendor's QListView).
  *
  * Qt 6 port of the reverse-engineered class: the current directory, its history, the
  * enable flags of the window's title-bar buttons (search, delete, paste, cut, copy,
@@ -15,7 +16,8 @@
 
 #include "nmtreattype.h"
 
-#include <QListWidget>
+#include "qt2listview.h"
+
 #include <QStringList>
 
 class NMFileItem;
@@ -24,7 +26,7 @@ class NMFileRename;
 class NMDirectoryCreate;
 class NMFileSearch;
 
-class NMFileView : public QListWidget
+class NMFileView : public Noah::Qt2ListView
 {
     Q_OBJECT
 public:
@@ -36,12 +38,8 @@ public:
     QStringList history() const { return m_dirHistory; }
     void generateDir(const QString &dir);
 
-    // The column model: three columns (name, size, available) at the storage root, two
-    // (name, size) elsewhere, as the vendor's QListView.
-    int columnCount() const { return m_atRoot ? 3 : 2; }
-    int sortColumn() const { return m_sortColumn; }
-    bool sortAscending() const { return m_sortAscending; }
-    QStringList columnHeaders() const;
+    // The columns: name, total and usable size at the storage root, name and size
+    // elsewhere (the vendor's generateDir). A header click sorts (QListView).
     void sortByColumn(int column);
 
     // The vendor's storage root: the list of disks (here: the single local disk, $HOME).
@@ -83,7 +81,6 @@ protected slots:
     void currentItemChanged();
 
 signals:
-    void headersChanged();
     void endPasting();
     void endDeleting();
     void dirChanged();
@@ -92,7 +89,7 @@ signals:
 protected:
     void keyPressEvent(QKeyEvent *) override;
     void mouseDoubleClickEvent(QMouseEvent *) override;
-    void showEvent(QShowEvent *) override;
+    void listResizeEvent(QResizeEvent *) override;
 
 private slots:
     void endRenaming();
