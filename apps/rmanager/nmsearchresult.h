@@ -37,6 +37,7 @@ signals:
     void fileChanged(E_TreatType type, const QString &path);
 
 protected:
+    void resizeEvent(QResizeEvent *) override;
     void closeEvent(QCloseEvent *) override;
 
 private slots:
@@ -44,6 +45,9 @@ private slots:
     void updateStateLabel();
 
 private:
+    QWidget *m_pZone = nullptr;
+    QLabel *m_pTitle = nullptr;
+    void layoutClient();
     NMResultView *m_pView = nullptr;
     QLabel *m_pTip = nullptr;
     bool m_cut = false;

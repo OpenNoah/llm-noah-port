@@ -41,6 +41,11 @@ public:
     void setContextHelp(bool on);
     // The vendor libqte's QWidget::qt_vendor_reserved: Close drawn as "back" (back.png).
     void setCloseIsBack(bool on);
+    // A desktop addition (the device's windows have a fixed size): the window can be
+    // resized by dragging its edges, down to the size given to setClientSize(). Not while
+    // shown maximized (showQpeMaximized).
+    void setResizable(bool on);
+    bool isResizable() const { return resizable_; }
 
     enum { BorderLeft = 2, BorderRight = 2, BorderTop = 1, BorderBottom = 4 };   // BlueStormDecoration::metric
 
@@ -57,9 +62,20 @@ protected:
 
 private:
     friend class NMQDialogClient;
+    friend class NMQDialogEdges;
+    bool edgeEvent(QEvent *);
     NMTitleBar *bar_ = nullptr;
     QWidget *client_ = nullptr;
     bool placed_ = false;
+    bool resizable_ = false;
+    bool maximized_ = false;          // shown by showQpeMaximized
+    bool filterInstalled_ = false;    // the edge handling's filter on the native window
+    Qt::Edges hoverEdges_;            // the edges under the cursor (resize cursor shown)
+    Qt::Edges dragEdges_;             // a manual resize (no native one) in progress
+    QPointF dragStart_;
+    QRect dragGeometry_;
+    Qt::Edges edgesAt(const QPointF &pos) const;
+    void installEdgeFilter();
     QPixmap bgPixmap;
 };
 

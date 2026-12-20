@@ -117,7 +117,8 @@ void NMFileView::generateDir(const QString &dir)
             removeColumn(1);
             addColumn(tr("TotalSize"), -1);
             addColumn(tr("UsableSize"), -1);
-            setColumnWidth(0, 170);
+            // (+ the width beyond the device's 320 in a larger window on a desktop.)
+            setColumnWidth(0, 170 + width() - 320);
             setColumnWidth(1, 60);
             setColumnWidth(2, 80);
             setColumnWidthMode(0, Manual);
@@ -141,7 +142,7 @@ void NMFileView::generateDir(const QString &dir)
             removeColumn(1);
             removeColumn(1);
             addColumn(tr("Size"), -1);
-            setColumnWidth(0, 240);
+            setColumnWidth(0, 240 + width() - 320);
             setColumnWidth(1, 60);
             setColumnWidthMode(0, Manual);
             setColumnAlignment(1, Qt::AlignRight);
@@ -273,11 +274,15 @@ void NMFileView::mouseDoubleClickEvent(QMouseEvent *)
     // The vendor opens on the second click of itemClicked(); nothing extra here.
 }
 
-void NMFileView::listResizeEvent(QResizeEvent *)
+void NMFileView::listResizeEvent(QResizeEvent *e)
 {
     // The vendor's resizeEvent: column 0 takes the width the other columns and 20 pixels
-    // leave.
-    setColumnWidth(0, width() - frameWidth() * 2 - columnWidth(1) - columnWidth(2) - 20);
+    // leave. A window resized on a desktop: column 0 grows or shrinks with the list (the
+    // column widths the view changes set for the device size stay as they were).
+    if (e->oldSize().width() > 0 && isVisible())
+        setColumnWidth(0, columnWidth(0) + width() - e->oldSize().width());
+    else
+        setColumnWidth(0, width() - frameWidth() * 2 - columnWidth(1) - columnWidth(2) - 20);
 }
 
 void NMFileView::itemClicked(QListWidgetItem *item)

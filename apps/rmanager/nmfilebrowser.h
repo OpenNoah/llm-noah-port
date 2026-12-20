@@ -39,6 +39,7 @@ signals:
     void lostFocus();
 
 protected:
+    void resizeEvent(QResizeEvent *) override;
     void closeEvent(QCloseEvent *) override;
     bool eventFilter(QObject *, QEvent *) override;
 
@@ -48,6 +49,9 @@ private slots:
     void movingPath();
 
 private:
+    QWidget *m_pZone = nullptr;
+    void layoutClient();
+    void updatePathScroll();
     void init(const QString &dir);
 
     NMFileView *fileView = nullptr;

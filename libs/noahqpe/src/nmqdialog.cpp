@@ -12,6 +12,8 @@
 #include <QPaintEvent>
 #include <QPainter>
 #include <QScreen>
+#include <QWindow>
+#include <QMouseEvent>
 
 // The client area: the dialog's background (Qt 2 setBackgroundPixmap: the picture tiled,
 // else the palette background) and NMQDialog::paintClient over it.
@@ -27,9 +29,34 @@ protected:
     void paintEvent(QPaintEvent *e) override
     {
         QPainter p(this);
-        if (!dialog_->bgPixmap.isNull())
-            p.drawTiledPixmap(e->rect(), dialog_->bgPixmap, e->rect().topLeft());
+        const QPixmap &pm = dialog_->bgPixmap;
+        if (!pm.isNull()) {
+            // Tiled (Qt 2); the vendor pictures are as large as the device's client area.
+            // Below the picture in a larger window (a desktop), its bottom row continues
+            // it: the pictures are vertical stripes over a vertical gradient, which tile
+            // across but not down.
+            p.setClipRect(e->rect());
+            p.drawTiledPixmap(QRect(0, 0, width(), qMin(height(), pm.height())), pm);
+            if (height() > pm.height())
+                p.drawTiledPixmap(QRect(0, pm.height(), width(), height() - pm.height()),
+                                  pm.copy(0, pm.height() - 1, pm.width(), 1));
+        }
         dialog_->paintClient(p);
+    }
+
+private:
+    NMQDialog *dialog_;
+};
+
+// The filter on the native window, a separate object so that subclasses' eventFilter()
+// overrides do not hide it.
+class NMQDialogEdges : public QObject
+{
+public:
+    explicit NMQDialogEdges(NMQDialog *d) : QObject(d), dialog_(d) {}
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        return o == dialog_->windowHandle() && dialog_->edgeEvent(e);
     }
 
 private:
@@ -70,7 +97,134 @@ void NMQDialog::setCloseIsBack(bool on)
 
 void NMQDialog::setClientSize(int w, int h)
 {
-    setFixedSize(w + BorderLeft + BorderRight, h + BorderTop + NMTitleBar::TitleHeight + BorderBottom);
+    const QSize s(w + BorderLeft + BorderRight, h + BorderTop + NMTitleBar::TitleHeight + BorderBottom);
+    if (resizable_ && !maximized_) {
+        setMinimumSize(s);
+        setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        resize(s);
+    } else {
+        setFixedSize(s);
+    }
+}
+
+void NMQDialog::setResizable(bool on)
+{
+    if (resizable_ == on)
+        return;
+    resizable_ = on;
+    if (on && !maximized_) {
+        setMinimumSize(size());
+        setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        installEdgeFilter();
+    } else if (!on) {
+        setFixedSize(size());
+    }
+}
+
+void NMQDialog::installEdgeFilter()
+{
+    // The native window sees every mouse event before the widgets under the cursor do, so
+    // the edges (the decoration borders and a little of the content next to them) resize
+    // whichever widget lies there.
+    if (filterInstalled_ || !windowHandle())
+        return;
+    windowHandle()->installEventFilter(new NMQDialogEdges(this));
+    filterInstalled_ = true;
+}
+
+Qt::Edges NMQDialog::edgesAt(const QPointF &pos) const
+{
+    const qreal m = 5;       // the grab margin
+    const qreal c = 12;      // corners: the grab margin along the other edge
+    Qt::Edges e;
+    const bool l = pos.x() < m, r = pos.x() >= width() - m;
+    const bool t = pos.y() < m, b = pos.y() >= height() - m;
+    const bool lc = pos.x() < c, rc = pos.x() >= width() - c;
+    const bool tc = pos.y() < c, bc = pos.y() >= height() - c;
+    if (l || (lc && (t || b)))
+        e |= Qt::LeftEdge;
+    if (r || (rc && (t || b)))
+        e |= Qt::RightEdge;
+    if (t || (tc && (l || r)))
+        e |= Qt::TopEdge;
+    if (b || (bc && (l || r)))
+        e |= Qt::BottomEdge;
+    return e;
+}
+
+static Qt::CursorShape edgeCursor(Qt::Edges e)
+{
+    if (e == (Qt::LeftEdge | Qt::TopEdge) || e == (Qt::RightEdge | Qt::BottomEdge))
+        return Qt::SizeFDiagCursor;
+    if (e == (Qt::RightEdge | Qt::TopEdge) || e == (Qt::LeftEdge | Qt::BottomEdge))
+        return Qt::SizeBDiagCursor;
+    if (e & (Qt::LeftEdge | Qt::RightEdge))
+        return Qt::SizeHorCursor;
+    return Qt::SizeVerCursor;
+}
+
+bool NMQDialog::edgeEvent(QEvent *e)
+{
+    if (!resizable_ || maximized_)
+        return false;
+    const QEvent::Type t = e->type();
+    if (t != QEvent::MouseMove && t != QEvent::MouseButtonPress && t != QEvent::MouseButtonRelease
+        && t != QEvent::Leave)
+        return false;
+    if (t == QEvent::Leave) {
+        if (hoverEdges_ && !dragEdges_) {
+            hoverEdges_ = {};
+            windowHandle()->unsetCursor();
+        }
+        return false;
+    }
+    auto *me = static_cast<QMouseEvent *>(e);
+    if (dragEdges_) {
+        // The manual resize: the dragged edges follow the cursor, down to the minimum size.
+        if (t == QEvent::MouseButtonRelease) {
+            dragEdges_ = {};
+            return true;
+        }
+        if (t != QEvent::MouseMove)
+            return true;
+        const QPointF d = me->globalPosition() - dragStart_;
+        QRect g = dragGeometry_;
+        const QSize mn = minimumSize();
+        if (dragEdges_ & Qt::LeftEdge)
+            g.setLeft(qMin(g.left() + qRound(d.x()), g.right() + 1 - mn.width()));
+        if (dragEdges_ & Qt::RightEdge)
+            g.setRight(qMax(g.right() + qRound(d.x()), g.left() + mn.width() - 1));
+        if (dragEdges_ & Qt::TopEdge)
+            g.setTop(qMin(g.top() + qRound(d.y()), g.bottom() + 1 - mn.height()));
+        if (dragEdges_ & Qt::BottomEdge)
+            g.setBottom(qMax(g.bottom() + qRound(d.y()), g.top() + mn.height() - 1));
+        setGeometry(g);
+        return true;
+    }
+    if (me->buttons() & ~me->button() & Qt::LeftButton)
+        return false;                       // a drag started elsewhere
+    const Qt::Edges edges = edgesAt(me->position());
+    if (t == QEvent::MouseMove && !(me->buttons() & Qt::LeftButton)) {
+        if (edges != hoverEdges_) {
+            hoverEdges_ = edges;
+            if (edges)
+                windowHandle()->setCursor(edgeCursor(edges));
+            else if (QWidget *w = childAt(me->position().toPoint()))
+                windowHandle()->setCursor(w->cursor());
+            else
+                windowHandle()->unsetCursor();
+        }
+        return false;
+    }
+    if (t == QEvent::MouseButtonPress && me->button() == Qt::LeftButton && edges) {
+        if (!windowHandle()->startSystemResize(edges)) {
+            dragEdges_ = edges;
+            dragStart_ = me->globalPosition();
+            dragGeometry_ = geometry();
+        }
+        return true;
+    }
+    return false;
 }
 
 QSize NMQDialog::clientSize() const
@@ -111,6 +265,7 @@ void NMQDialog::showQpeMaximized()
 {
     const QRect area = deviceScreen(this);
     placed_ = true;
+    maximized_ = true;
     setClientSize(area.width(), area.height() - NMTitleBar::TitleHeight);
     move(area.x() - BorderLeft, area.y() - BorderTop);
     show();
@@ -148,6 +303,8 @@ void NMQDialog::resizeEvent(QResizeEvent *e)
 
 void NMQDialog::showEvent(QShowEvent *e)
 {
+    if (resizable_ && !maximized_)
+        installEdgeFilter();
     if (!placed_) {
         placed_ = true;
         QRect area;

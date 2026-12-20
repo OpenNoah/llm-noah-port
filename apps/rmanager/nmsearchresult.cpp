@@ -33,11 +33,11 @@ NMSearchResult::NMSearchResult(QWidget *parent)
     // "Search Result" label (fixed width 290, centred by the layout), the list below. The
     // zone is the label's height (its text: the font height, 19), not 20 as in the browser
     // (whose path label has a fixed size).
-    QWidget *zone = new QWidget(client());
+    QWidget *zone = m_pZone = new QWidget(client());
     const int zh = fontMetrics().height();
     zone->setGeometry(0, 0, 320, zh);
     zone->setStyleSheet(QStringLiteral("background-color: #bec5ca;"));
-    auto *title = new QLabel(tr("Search Result"), zone);
+    auto *title = m_pTitle = new QLabel(tr("Search Result"), zone);
     title->setGeometry(15, 0, 290, zh);
     title->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     m_pView = new NMResultView(client());
@@ -57,6 +57,26 @@ NMSearchResult::NMSearchResult(QWidget *parent)
     m_pTip->hide();
 
     updateStateLabel();
+}
+
+void NMSearchResult::resizeEvent(QResizeEvent *e)
+{
+    NMQDialog::resizeEvent(e);
+    layoutClient();
+}
+
+// The layout above for any client size (on a desktop the window is as large as the main
+// window, which can be resized).
+void NMSearchResult::layoutClient()
+{
+    if (!m_pView || !m_pTip)
+        return;
+    const int w = client()->width(), h = client()->height();
+    const int zh = m_pZone->height();
+    m_pZone->setGeometry(0, 0, w, zh);
+    m_pTitle->setGeometry(15, 0, w - 30, zh);
+    m_pView->setGeometry(0, zh, w, h - zh);
+    m_pTip->move((w - m_pTip->width()) / 2, (h - 14 - m_pTip->height()) / 2);
 }
 
 NMSearchResult::~NMSearchResult() = default;

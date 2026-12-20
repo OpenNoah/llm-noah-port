@@ -60,7 +60,9 @@ void NMFileBrowser::init(const QString &dir)
     // The vendor: a zone (QHBoxLayout: the icon label, which takes the width left over, and
     // the 290x20 path label) above the list (QVBoxLayout); the zone is its layout's 20 pixels
     // high, the list takes the rest.
-    QWidget *zone = new QWidget(client());
+    // (On a desktop the window can be resized: the path label then takes the width left of
+    // the icon, the list the rest; see layoutClient.)
+    QWidget *zone = m_pZone = new QWidget(client());
     zone->setGeometry(0, 0, 320, 20);
     zone->setStyleSheet(QStringLiteral("background-color: #bec5ca;"));
     m_pIcon = new QLabel(zone);
@@ -91,6 +93,7 @@ void NMFileBrowser::init(const QString &dir)
     m_pTip->setGeometry((320 - pix.width()) / 2, (214 - pix.height()) / 2, pix.width(),
                         pix.height());
     m_pTip->hide();
+    setResizable(true);
 
     installEventFilter(this);
     fileView->installEventFilter(this);
@@ -250,14 +253,41 @@ void NMFileBrowser::updateDirMenu()
         iconName = QStringLiteral("FOLDER");
     m_pIcon->setPixmap(NMFileTypeIconSet::Instance()->icon(iconName));
     m_pPathShift->setText(text);
+    updatePathScroll();
+    updateStateLabel(true);
+}
+
+void NMFileBrowser::updatePathScroll()
+{
+    // The vendor scrolls a path at least as wide as the label (290 + 1) after 3 s.
     const QFontMetrics fm(m_pPathShift->font());
-    if (fm.horizontalAdvance(text) < 291) {
+    if (fm.horizontalAdvance(m_pPathShift->text()) < m_pPathShift->width() + 1) {
         if (m_timer->isActive())
             m_timer->stop();
-    } else {
+        m_pPathShift->setText(m_pPathShift->text());     // back to the start
+    } else if (!m_timer->isActive()) {
         m_timer->start(3000);
     }
-    updateStateLabel(true);
+}
+
+void NMFileBrowser::resizeEvent(QResizeEvent *e)
+{
+    NMQDialog::resizeEvent(e);
+    layoutClient();
+}
+
+void NMFileBrowser::layoutClient()
+{
+    if (!fileView || !m_pTip)
+        return;
+    const int w = client()->width(), h = client()->height();
+    const bool scroll = m_pPathShift->width() != w - 30;
+    m_pZone->setGeometry(0, 0, w, 20);
+    m_pPathShift->setGeometry(30, 0, w - 30, 20);
+    fileView->setGeometry(0, 20, w, h - 20);
+    m_pTip->move((w - m_pTip->width()) / 2, (h - m_pTip->height()) / 2);
+    if (scroll)
+        updatePathScroll();
 }
 
 void NMFileBrowser::closeEvent(QCloseEvent *e)
