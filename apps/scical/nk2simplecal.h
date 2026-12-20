@@ -18,6 +18,8 @@
 
 class NK2Calculator;
 
+class CalcStretch;
+
 class NK2SimpleCal : public NMQWidget
 {
     Q_OBJECT
@@ -37,6 +39,9 @@ signals:
     void singalCreatePushButton();
 
 protected:
+    // A larger window on a desktop (CalcStretch: the display widens, the keypad is centred).
+    void resizeEvent(QResizeEvent *) override;
+    CalcStretch *stretch_ = nullptr;
     int iSpeakerOn = 0;         // +0xc8 (set by loadCalcSpeakerSet before the page is shown)
     QLabel *lblMode1;           // +0xcc, memory indicator "M"
     QLabel *lblMode2;           // +0xd0, pending operator

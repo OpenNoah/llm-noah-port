@@ -9,6 +9,8 @@
  */
 #include "nk2simplecal.h"
 
+#include "calcstretch.h"
+
 #include "noahfonts.h"
 #include "qpeapplication.h"
 
@@ -71,7 +73,10 @@ NK2SimpleCal::NK2SimpleCal(QWidget *parent, const char *name, Qt::WindowFlags f,
     emit singalCreatePushButton();
 }
 
-NK2SimpleCal::~NK2SimpleCal() = default;
+NK2SimpleCal::~NK2SimpleCal()
+{
+    delete stretch_;
+}
 
 // Creates the 27 buttons (ctor args and geometry as the vendor), then sets the normal
 // pictures, then the clicked pictures. Creation order 2, 3, 0, 1, 4..26.
@@ -135,4 +140,16 @@ void NK2SimpleCal::speakerBtnProcess()
     else
         iSpeakerOn = 1;
     emit calcSpeakerChange(iSpeakerOn);
+}
+
+void NK2SimpleCal::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!display)
+        return;
+    // The simple picture: the panel to row 57, the keypad band from 58 (no frame; the
+    // last row is plain).
+    if (!stretch_)
+        stretch_ = new CalcStretch(this, display, { 58, 213, 214, 160, 3, 316 });
+    stretch_->apply();
 }

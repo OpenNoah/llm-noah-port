@@ -17,6 +17,7 @@
 #include <QDialog>
 
 class NMTitleBar;
+namespace Noah { class EdgeResizer; }
 
 class NMQDialog : public QDialog, public NMTitleButtonsInterface
 {
@@ -62,20 +63,13 @@ protected:
 
 private:
     friend class NMQDialogClient;
-    friend class NMQDialogEdges;
-    bool edgeEvent(QEvent *);
+
     NMTitleBar *bar_ = nullptr;
     QWidget *client_ = nullptr;
     bool placed_ = false;
     bool resizable_ = false;
     bool maximized_ = false;          // shown by showQpeMaximized
-    bool filterInstalled_ = false;    // the edge handling's filter on the native window
-    Qt::Edges hoverEdges_;            // the edges under the cursor (resize cursor shown)
-    Qt::Edges dragEdges_;             // a manual resize (no native one) in progress
-    QPointF dragStart_;
-    QRect dragGeometry_;
-    Qt::Edges edgesAt(const QPointF &pos) const;
-    void installEdgeFilter();
+    Noah::EdgeResizer *resizer_ = nullptr;
     QPixmap bgPixmap;
 };
 

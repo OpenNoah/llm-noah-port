@@ -20,6 +20,7 @@ set_target_properties(scicalcore PROPERTIES C_STANDARD 99 C_EXTENSIONS ON)
 add_library(scicalui STATIC
     scical_debug.cpp
     scical_debug.h
+    calcstretch.cpp calcstretch.h
     scical_pictures.inc
     nk2calculator.cpp nk2calculator.h
     nk2lineedit.cpp nk2lineedit.h

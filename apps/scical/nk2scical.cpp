@@ -14,6 +14,8 @@
  */
 #include "nk2scical.h"
 
+#include "calcstretch.h"
+
 #include "noahfonts.h"
 #include "noahstyle.h"
 #include "qpeapplication.h"
@@ -54,6 +56,7 @@ NK2Scical::NK2Scical(QWidget *parent, const char *name, Qt::WindowFlags f, bool 
 
 NK2Scical::~NK2Scical()
 {
+    delete stretch_;
     // Vendor dtor (0x18b14..): frees the display and temporary buffers that
     // scical_wm_create_without_clrMr allocates on each create.
     wm_delete_process();
@@ -418,7 +421,8 @@ void NK2Scical::jinzhiPopupMenu()
         items[iJinziItemNo]->setChecked(true);
         // (vendor setActiveItem: undone by QPopupMenu::popup, which clears the active item)
     }
-    QPoint p(200, 0);
+    // (Under the title-bar button, which moves right in a wider window on a desktop.)
+    QPoint p(200 + (stretch_ ? stretch_->extraWidth() : 0), 0);
     Noah::execPopupMenu(menu, mapToGlobal(p));
     delete menu;
 }
@@ -439,7 +443,7 @@ void NK2Scical::anglePopupMenu()
         items[iDegreeItemNo]->setChecked(true);
         // (vendor setActiveItem: undone by QPopupMenu::popup, which clears the active item)
     }
-    QPoint p(257, 0);                 // vendor: x 257 (the number-base menu: 200)
+    QPoint p(257 + (stretch_ ? stretch_->extraWidth() : 0), 0);   // vendor: x 257 (the number-base menu: 200)
     Noah::execPopupMenu(menu, mapToGlobal(p));
     delete menu;
 }
@@ -484,4 +488,16 @@ void NK2Scical::setOctButtonPicDisplay()
 void NK2Scical::setBinButtonPicDisplay()
 {
     setButtonPics(kPicsBin);
+}
+
+void NK2Scical::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!display)
+        return;
+    // The scientific picture: the panel to row 68, the keypad band from 69 inside a frame
+    // (its two bottom rows 212-213); row 70 is plain.
+    if (!stretch_)
+        stretch_ = new CalcStretch(this, display, { 69, 70, 212, 160, 3, 316 });
+    stretch_->apply();
 }

@@ -18,6 +18,7 @@
 #include <QMainWindow>
 
 class NMTitleBar;
+namespace Noah { class EdgeResizer; }
 
 class NMQMainWindow : public QMainWindow, public NMTitleButtonsInterface
 {
@@ -27,6 +28,9 @@ public:
     ~NMQMainWindow() override;
 
     void setContextHelp(bool on);
+    // A desktop addition: the edges and corners resize the window (Noah::EdgeResizer),
+    // down to its minimum size (set it, e.g. the device size, before).
+    void setResizable(bool on);
     // Shows the help page of this window (called by the Help button).
     virtual void showHelp();
 
@@ -35,6 +39,7 @@ protected:
 
 private:
     NMTitleBar *bar_ = nullptr;
+    Noah::EdgeResizer *resizer_ = nullptr;
 };
 
 #endif

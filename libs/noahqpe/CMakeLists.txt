@@ -17,6 +17,7 @@ set(NOAHQPE_HEADERS
     include/nmtitlebar.h
     include/nmqmainwindow.h
     include/nmqwidget.h
+    include/edgeresizer.h
     include/nmqdialog.h
     include/nmmessagebox.h
     include/nmhelpbrowser.h
@@ -36,6 +37,7 @@ set(NOAHQPE_SOURCES
     src/nmtitlebar.cpp
     src/nmqmainwindow.cpp
     src/nmqwidget.cpp
+    src/edgeresizer.cpp
     src/nmqdialog.cpp
     src/nmmessagebox.cpp
     src/nmhelpbrowser.cpp

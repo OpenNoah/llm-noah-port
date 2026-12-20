@@ -83,7 +83,8 @@ void NK2Calculator::keyPressEvent(QKeyEvent *e)
 
 void NK2Calculator::paintEvent(QPaintEvent *e)
 {
-    setFixedSize(320, 240);
+    // The vendor set the fixed size 320x240 here; the port keeps it as the minimum (on a
+    // desktop the window can be made larger, see main()).
     QMainWindow::paintEvent(e);
 }
 

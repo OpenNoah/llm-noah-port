@@ -1,4 +1,5 @@
 #include "nmqmainwindow.h"
+#include "edgeresizer.h"
 
 #include "nmhelpbrowser.h"
 #include "nmtitlebar.h"
@@ -24,6 +25,13 @@ NMQMainWindow::~NMQMainWindow() = default;
 void NMQMainWindow::setContextHelp(bool on)
 {
     bar_->setHelpVisible(on);
+}
+
+void NMQMainWindow::setResizable(bool on)
+{
+    if (!resizer_)
+        resizer_ = new Noah::EdgeResizer(this);
+    resizer_->setEnabled(on);
 }
 
 void NMQMainWindow::showHelp()

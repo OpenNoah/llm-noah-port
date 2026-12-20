@@ -12,6 +12,8 @@
 #include "noahpaths.h"
 #include "qpeapplication.h"
 
+#include <QGuiApplication>
+#include <QScreen>
 #include <QFile>
 #include <QIcon>
 #include <QLocale>
@@ -52,9 +54,16 @@ int ScicalProgram(int argc, char **argv)
     if (loaded)
         QCoreApplication::installTranslator(&translator);
 
-    // Vendor: a stack object, fixed 320x240, shown maximised (here: shown at that size).
+    // Vendor: a stack object, fixed 320x240, shown maximised (here: shown at that size; on a
+    // desktop the window can be made larger: the display widens, see CalcStretch).
     NK2Calculator w(nullptr, "mainWindow", {}, false);
-    w.setFixedSize(320, 240);
+    w.setMinimumSize(320, 240);
+    w.resize(320, 240);
+    const QScreen *screen = QGuiApplication::primaryScreen();
+    if (screen && screen->geometry().width() > 350)
+        w.setResizable(true);
+    else
+        w.setFixedSize(320, 240);
     w.show();
     app.setMainWidget(&w);
     return app.exec();

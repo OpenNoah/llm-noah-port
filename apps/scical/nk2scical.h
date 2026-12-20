@@ -20,6 +20,8 @@
 #include <QLabel>
 #include <QString>
 
+class CalcStretch;
+
 class NK2Scical : public NMQWidget
 {
     Q_OBJECT
@@ -63,6 +65,9 @@ public:
     void setBinButtonPicDisplay();
 
 protected:
+    // A larger window on a desktop (CalcStretch: the display widens, the keypad is centred).
+    void resizeEvent(QResizeEvent *) override;
+    CalcStretch *stretch_ = nullptr;
     NMTagButton *btn[44];
     int iMode = 0;
     NK2MultiLineEdit *display = nullptr;
