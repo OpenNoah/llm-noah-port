@@ -11,6 +11,8 @@
  * The device fonts carry descent + 1 (scripts/convert-fonts.py), so Qt 6's fm.height() is
  * Qt 2's and Qt 2's descent is fm.descent() - 1.
  *
+ * The selection is also filled over Qt 2's height (fm.height() + 2 rows).
+ *
  * (A QStyle::SE_LineEditContents override would cover every line edit, but the application
  * style sheet's QStyleSheetStyle answers that sub-element itself.)
  */
