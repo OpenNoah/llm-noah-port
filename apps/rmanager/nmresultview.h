@@ -1,5 +1,6 @@
 /*
- * NMResultView -- the list of search results (rmanager). Base QListWidget.
+ * NMResultView -- the list of search results (rmanager). Base Noah::Qt2ListView (the
+ * vendor's QListView).
  *
  * Qt 6 port of the reverse-engineered class: the rows of NMSearchResult. A click on a
  * directory (or the second click on an item) emits clickDirItem; a file launches through
@@ -11,16 +12,19 @@
 
 #include "nmtreattype.h"
 
-#include <QListWidget>
+#include "qt2listview.h"
 
 class NMResultItem;
 
-class NMResultView : public QListWidget
+class NMResultView : public Noah::Qt2ListView
 {
     Q_OBJECT
 
 public:
     explicit NMResultView(QWidget *parent = nullptr);
+    // Adds an item at its place in the sort order (Qt 2 QListView sorting).
+    void insertSorted(NMResultItem *item);
+    void sortByColumn(int column);
 
 public slots:
     void copy();
@@ -38,10 +42,12 @@ signals:
 
 protected:
     void keyPressEvent(QKeyEvent *) override;
-    void showEvent(QShowEvent *) override;
+    void listResizeEvent(QResizeEvent *) override;
 
 private:
     QListWidgetItem *m_lastClicked = nullptr;
+    int m_sortColumn = 0;
+    bool m_sortAscending = true;
 };
 
 #endif // RMANAGER_NMRESULTVIEW_H

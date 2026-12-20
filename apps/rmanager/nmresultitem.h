@@ -19,6 +19,9 @@ public:
     bool isDir() const { return m_fi.isDir(); }
     bool isExecutable() const { return m_fi.isExecutable(); }
     QString getFileType();
+    // The vendor's key() (as NMFileItem's): directories ahead of files, then the lower-cased
+    // name or the zero-padded size.
+    QString sortKey(int column, bool ascending) const;
     static QString sizeString(double size);
 
 private:

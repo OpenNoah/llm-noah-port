@@ -14,71 +14,65 @@
 #include <QPainter>
 #include <QProcess>
 #include <QSettings>
-#include <QStyledItemDelegate>
-
-namespace {
-
-// The two columns: the name (with the type icon) on the left, the size on the right (the
-// same delegate as NMFileView's).
-class RowDelegate : public QStyledItemDelegate
-{
-public:
-    explicit RowDelegate(QListWidget *view) : m_view(view) {}
-
-    void paint(QPainter *painter, const QStyleOptionViewItem &option,
-               const QModelIndex &index) const override
-    {
-        painter->fillRect(option.rect,
-                          option.state & QStyle::State_Selected ? option.palette.highlight()
-                                                                : option.palette.base());
-        const QFontMetrics fm(option.font);
-        const int cy = option.rect.center().y();
-        painter->setPen(option.palette.color(
-            option.state & QStyle::State_Selected ? QPalette::HighlightedText
-                                                  : QPalette::Text));
-        const QIcon icon = index.data(Qt::DecorationRole).value<QIcon>();
-        if (!icon.isNull())
-            icon.paint(painter, QRect(option.rect.left() + 2, cy - 8, 16, 16));
-        const QString size = index.data(Qt::UserRole + 1).toString();
-        const QRect sizeRect(option.rect.right() - 66, option.rect.top(), 60,
-                             option.rect.height());
-        painter->drawText(sizeRect, Qt::AlignVCenter | Qt::AlignRight, size);
-        const QRect nameRect(option.rect.left() + 22, option.rect.top(),
-                             option.rect.width() - 22 - 70, option.rect.height());
-        painter->drawText(nameRect, Qt::AlignVCenter | Qt::AlignLeft,
-                          fm.elidedText(index.data(Qt::DisplayRole).toString(), Qt::ElideRight,
-                                        nameRect.width()));
-    }
-
-    // The row spans the whole list width (the vendor's column 0 took the rest).
-    QSize sizeHint(const QStyleOptionViewItem &, const QModelIndex &) const override
-    {
-        return QSize(m_view->viewport()->width(), 20);
-    }
-
-private:
-    QListWidget *m_view;
-};
-
-} // namespace
-
+#include <QResizeEvent>
 
 NMResultView::NMResultView(QWidget *parent)
-    : QListWidget(parent)
+    : Noah::Qt2ListView(parent)
 {
-    setSelectionMode(QAbstractItemView::ExtendedSelection);
-    setUniformItemSizes(true);
-    setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    setItemDelegate(new RowDelegate(this));
+    // Qt 2 QListView's default: single selection.
+    setSelectionMode(QAbstractItemView::SingleSelection);
+    // The vendor: the Name and Size columns, Name in Manual mode, Size right-aligned; the
+    // list sorts by name (QListView's default) with the sort indicator.
+    addColumn(tr("Name"), -1);
+    addColumn(tr("Size"), -1);
+    setColumnWidthMode(0, Manual);
+    setColumnAlignment(1, Qt::AlignRight);
+    setSortIndicator(m_sortColumn, m_sortAscending);
+    connect(this, &Noah::Qt2ListView::headerClicked, this, &NMResultView::sortByColumn);
     connect(this, &QListWidget::itemClicked, this, &NMResultView::itemClicked);
     connect(this, &QListWidget::itemDoubleClicked, this, &NMResultView::itemDoubleClicked);
 }
 
-void NMResultView::showEvent(QShowEvent *e)
+void NMResultView::listResizeEvent(QResizeEvent *)
 {
-    // The rows were laid out while the widget was hidden (viewport width 0); redo them.
-    doItemsLayout();
-    QListWidget::showEvent(e);
+    // The vendor's resizeEvent: column 0 takes the rest.
+    setColumnWidth(0, width() - frameWidth() * 2 - columnWidth(1) - columnWidth(2) - 20);
+}
+
+void NMResultView::insertSorted(NMResultItem *item)
+{
+    // Qt 2's QListView keeps its items in key order.
+    const QString key = item->sortKey(m_sortColumn, m_sortAscending);
+    int lo = 0, hi = count();
+    while (lo < hi) {
+        const int mid = (lo + hi) / 2;
+        const int c = static_cast<NMResultItem *>(this->item(mid))->sortKey(m_sortColumn, m_sortAscending).compare(key);
+        if (m_sortAscending ? c <= 0 : c >= 0)
+            lo = mid + 1;
+        else
+            hi = mid;
+    }
+    insertItem(lo, item);
+}
+
+void NMResultView::sortByColumn(int column)
+{
+    // QListView::changeSortColumn: the same column toggles the direction.
+    if (column == m_sortColumn)
+        m_sortAscending = !m_sortAscending;
+    else {
+        m_sortColumn = column;
+        m_sortAscending = true;
+    }
+    QListWidgetItem *cur = currentItem();
+    QList<NMResultItem *> items;
+    while (count() > 0)
+        items.append(static_cast<NMResultItem *>(takeItem(0)));
+    for (NMResultItem *it : std::as_const(items))
+        insertSorted(it);
+    if (cur)
+        setCurrentItem(cur);
+    setSortIndicator(m_sortColumn, m_sortAscending);
 }
 
 void NMResultView::keyPressEvent(QKeyEvent *e)

@@ -41,3 +41,21 @@ QString NMResultItem::sizeString(double size)
         return QString::number(size * 9.765625e-04, 'f', 1) + QStringLiteral("K");
     return QString::number(size, 'g', 6) + QStringLiteral("B");
 }
+
+QString NMResultItem::sortKey(int column, bool ascending) const
+{
+    const QChar s1(ascending ? QChar(0x00) : QChar(0xff));
+    const QChar s2(ascending ? QChar(0xff) : QChar(0x00));
+    const QString size = QString::number(m_fi.size()).rightJustified(8, QLatin1Char('0'));
+    const bool up = m_fi.filePath().right(2) == QStringLiteral("..");
+    if (m_fi.isDir()) {
+        if (column == 0)
+            return QString(s1) + s1 + (up ? s1 : s2) + text().toLower();
+        if (column == 1)
+            return QString(s1) + s1 + (up ? s1 : s2) + size;
+        return QString(s1) + s2 + data(Qt::UserRole + column).toString().toLower();
+    }
+    if (column == 1)
+        return QString(s1) + s2 + s2 + size;
+    return QString(s1) + s2 + s2 + (column == 0 ? text() : data(Qt::UserRole + column).toString()).toLower();
+}

@@ -116,8 +116,15 @@ void NMQDialog::showEvent(QShowEvent *e)
     if (!placed_) {
         placed_ = true;
         QRect area;
-        if (parentWidget())
-            area = parentWidget()->window()->frameGeometry();
+        if (parentWidget()) {
+            // Qt 2 centres over the parent's top-level widget, which under Qt/Embedded is
+            // the client area (the decoration is outside it).
+            QWidget *top = parentWidget()->window();
+            if (auto *d = qobject_cast<NMQDialog *>(top))
+                area = QRect(d->client()->mapToGlobal(QPoint(0, 0)), d->client()->size());
+            else
+                area = top->frameGeometry();
+        }
         else if (QScreen *s = QGuiApplication::primaryScreen())
             area = s->availableGeometry();
         if (area.isValid()) {

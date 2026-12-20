@@ -97,7 +97,7 @@ void NMFileSearch::showResult()
         mb.setButtonText(NMMessageBox::Ok, QString::fromUtf8("\xe7\xa1\xae\xe5\xae\x9a"));   // 确定
         mb.exec();
     } else {
-        m_pResult->show();
+        m_pResult->showQpeMaximized();    // vendor: showMaximized()
         hide();
         m_pResult->selectedFirstItem();
     }

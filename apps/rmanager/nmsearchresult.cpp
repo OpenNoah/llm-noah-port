@@ -16,7 +16,6 @@ using Rm::warnOk;
 #include "noahpaths.h"
 
 #include <QFileInfo>
-#include <QVBoxLayout>
 #include <QLabel>
 #include <QTimer>
 
@@ -24,19 +23,26 @@ NMSearchResult::NMSearchResult(QWidget *parent)
     : NMQDialog(parent, false)
 {
     setObjectName(QStringLiteral("SearchResult"));
-    SetCustomButtons(4);
+    // The vendor: three title buttons (delete, cut, copy), context help, Close as "back".
+    SetCustomButtons(3);
+    setContextHelp(true);
+    setCloseIsBack(true);
     setWindowTitle(tr("Search"));
-    // The vendor showed the result window maximised (showMaximized).
     setClientSize(320, 214);
-
-    // The view fills the client area (a layout: a manual geometry here would be the
-    // not-yet-laid-out client width, i.e. 0).
-    auto *lay = new QVBoxLayout(client());
-    lay->setContentsMargins(0, 0, 0, 0);
-    lay->setSpacing(0);
+    // The vendor layout (as NMFileBrowser's): a zone holding the hidden icon and the
+    // "Search Result" label (fixed width 290, centred by the layout), the list below. The
+    // zone is the label's height (its text: the font height, 19), not 20 as in the browser
+    // (whose path label has a fixed size).
+    QWidget *zone = new QWidget(client());
+    const int zh = fontMetrics().height();
+    zone->setGeometry(0, 0, 320, zh);
+    zone->setStyleSheet(QStringLiteral("background-color: #bec5ca;"));
+    auto *title = new QLabel(tr("Search Result"), zone);
+    title->setGeometry(15, 0, 290, zh);
+    title->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     m_pView = new NMResultView(client());
-    lay->addWidget(m_pView);
-
+    m_pView->setGeometry(0, zh, 320, 214 - zh);
+    m_pView->setAllColumnsShowFocus(true);
     connect(m_pView, &NMResultView::fileChanged, this, &NMSearchResult::fileChanged);
     connect(m_pView, &NMResultView::endDeleting, this, &NMSearchResult::hideTip);
     connect(m_pView, &NMResultView::itemSelectionChanged, this, &NMSearchResult::updateStateLabel);
@@ -57,7 +63,7 @@ NMSearchResult::~NMSearchResult() = default;
 
 void NMSearchResult::insertItem(const QString &path)
 {
-    new NMResultItem(m_pView, QFileInfo(path));
+    m_pView->insertSorted(new NMResultItem(nullptr, QFileInfo(path)));
 }
 
 void NMSearchResult::clear()
