@@ -27,11 +27,6 @@ public:
 
 protected:
     void keyPressEvent(QKeyEvent *) override;
-    void changeEvent(QEvent *) override;
-    void resizeEvent(QResizeEvent *) override;
-
-private:
-    void updateQt2TextMargins();
 
 signals:
     void signalLineEditkeyPressEvent(QKeyEvent *);

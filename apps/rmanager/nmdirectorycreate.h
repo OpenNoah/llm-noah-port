@@ -30,7 +30,7 @@ signals:
 
 protected:
     void closeEvent(QCloseEvent *) override;
-    void paintEvent(QPaintEvent *) override;
+    void paintClient(QPainter &) override;
 
 private:
     QLineEdit *m_pLineEdit = nullptr;

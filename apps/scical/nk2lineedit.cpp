@@ -8,9 +8,10 @@
  */
 #include "nk2lineedit.h"
 
+#include "qt2lineedit.h"
+
 #include <QKeyEvent>
 #include <QEvent>
-#include <QResizeEvent>
 
 int mouseInputFlag = 0;
 
@@ -19,6 +20,7 @@ NK2LineEdit::NK2LineEdit(QWidget *parent, const char *name)
 {
     if (name)
         setObjectName(QString::fromLatin1(name));
+    Noah::setQt2TextPlacement(this);   // Qt 2 QLineEdit text position
 }
 
 NK2LineEdit::NK2LineEdit(const QString &text, QWidget *parent, const char *name)
@@ -26,43 +28,11 @@ NK2LineEdit::NK2LineEdit(const QString &text, QWidget *parent, const char *name)
 {
     if (name)
         setObjectName(QString::fromLatin1(name));
+    Noah::setQt2TextPlacement(this);   // Qt 2 QLineEdit text position
 }
 
 NK2LineEdit::~NK2LineEdit() = default;
 
-// Qt 2's QLineEdit placed the text itself (paintEvent/updateOffset, no frame here): the
-// baseline at (height + fm.height()) / 2 - fm.descent() - 1 and the text 2 pixels from the
-// left and right edges. Qt 6 centres the line box ((height - fm.height() + 1) / 2) and keeps
-// 2 more pixels on the right (cursor and bearing). Text margins move Qt 6's text to the Qt 2
-// position. The device fonts carry descent + 1 (see scripts/convert-fonts.py), so Qt 6's
-// fm.height() is Qt 2's and Qt 2's descent is fm.descent() - 1.
-void NK2LineEdit::updateQt2TextMargins()
-{
-    const QFontMetrics fm(font());
-    const int h = height();
-    const int qt2Baseline = (h + fm.height()) / 2 - (fm.descent() - 1) - 1;
-    int top = 0;
-    for (int t = -fm.height(); t <= fm.height(); ++t) {
-        if (t + (h - t - fm.height() + 1) / 2 + fm.ascent() == qt2Baseline) {
-            top = t;
-            break;
-        }
-    }
-    setTextMargins(0, top, -2, 0);
-}
-
-void NK2LineEdit::changeEvent(QEvent *e)
-{
-    if (e->type() == QEvent::FontChange)
-        updateQt2TextMargins();
-    QLineEdit::changeEvent(e);
-}
-
-void NK2LineEdit::resizeEvent(QResizeEvent *e)
-{
-    updateQt2TextMargins();
-    QLineEdit::resizeEvent(e);
-}
 
 void NK2LineEdit::setInputMethodEnable(bool on)
 {

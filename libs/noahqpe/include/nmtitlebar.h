@@ -37,6 +37,9 @@ public:
     void setHelpVisible(bool on);
     bool isHelpVisible() const { return help_; }
     void setCloseVisible(bool on);
+    // The np1000 "back" Close (the widget's qt_vendor_reserved flag in the vendor libqte):
+    // the decoration draws button 20 (back.png) instead of Close; it still closes.
+    void setCloseIsBack(bool on);
 
     // Caption shown in the bar (defaults to the window title of window()).
     void setCaption(const QString &c);
@@ -70,7 +73,8 @@ private:
     bool ownCaption_ = false;
     int pressed_ = NoRegion;
     int state_ = 0;
-    QImage bg_, help_img_, help_clk_, close_img_, close_clk_, ok_img_;
+    QImage bg_, help_img_, help_clk_, close_img_, close_clk_, back_img_, back_clk_, ok_img_;
+    bool back_ = false;
 };
 
 #endif

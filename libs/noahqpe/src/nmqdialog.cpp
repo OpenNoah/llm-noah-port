@@ -5,8 +5,32 @@
 
 #include <QEvent>
 #include <QGuiApplication>
+#include <QPaintEvent>
 #include <QPainter>
 #include <QScreen>
+
+// The client area: the dialog's background (Qt 2 setBackgroundPixmap: the picture tiled,
+// else the palette background) and NMQDialog::paintClient over it.
+class NMQDialogClient : public QWidget
+{
+public:
+    explicit NMQDialogClient(NMQDialog *dialog) : QWidget(dialog), dialog_(dialog)
+    {
+        setAutoFillBackground(true);
+    }
+
+protected:
+    void paintEvent(QPaintEvent *e) override
+    {
+        QPainter p(this);
+        if (!dialog_->bgPixmap.isNull())
+            p.drawTiledPixmap(e->rect(), dialog_->bgPixmap, e->rect().topLeft());
+        dialog_->paintClient(p);
+    }
+
+private:
+    NMQDialog *dialog_;
+};
 
 NMQDialog::NMQDialog(QWidget *parent, bool modal, Qt::WindowFlags f)
     : QDialog(parent, f | Qt::Dialog | Qt::FramelessWindowHint)
@@ -14,8 +38,7 @@ NMQDialog::NMQDialog(QWidget *parent, bool modal, Qt::WindowFlags f)
     setModal(modal);
     bar_ = new NMTitleBar(this, this);
     bar_->setHelpVisible(false);
-    client_ = new QWidget(this);
-    client_->setAutoFillBackground(true);
+    client_ = new NMQDialogClient(this);
     connect(bar_, &NMTitleBar::closeClicked, this, [this] { reject(); });
 }
 
@@ -25,6 +48,16 @@ void NMQDialog::setBackgroundPixmap(const QPixmap &pm)
 {
     bgPixmap = pm;
     client_->update();
+}
+
+void NMQDialog::setContextHelp(bool on)
+{
+    bar_->setHelpVisible(on);
+}
+
+void NMQDialog::setCloseIsBack(bool on)
+{
+    bar_->setCloseIsBack(on);
 }
 
 void NMQDialog::setClientSize(int w, int h)
@@ -46,6 +79,10 @@ void NMQDialog::showQpeMaximized()
     setClientSize(area.width(), area.height() - NMTitleBar::TitleHeight);
     move(area.x() - BorderLeft, area.y() - BorderTop);
     show();
+    // Qt/Embedded activates a top-level window when it is shown (keyboard focus to its
+    // focus widget); without a window manager (X11 kiosk, Xvfb) Qt 6 does not.
+    raise();
+    activateWindow();
 }
 
 bool NMQDialog::event(QEvent *e)
@@ -60,11 +97,6 @@ void NMQDialog::paintEvent(QPaintEvent *)
     QPainter p(this);
     const Noah::ThemeColors &c = Noah::themeColors();
     p.fillRect(rect(), c.selectBackground);
-    // The client area's background picture (Qt 2 QWidget::setBackgroundPixmap), tiled.
-    if (!bgPixmap.isNull()) {
-        const QRect r = client_->geometry();
-        p.drawTiledPixmap(r, bgPixmap, r.topLeft());
-    }
     p.setPen(c.foreground);
     p.drawRect(rect().adjusted(0, 0, -1, -1));
 }

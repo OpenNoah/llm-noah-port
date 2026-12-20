@@ -9,6 +9,7 @@ set(NOAHQPE_HEADERS
     include/noahtheme.h
     include/noahstyle.h
     include/qpeapplication.h
+    include/qt2lineedit.h
     include/windowdecorationinterface.h
     include/nmtitlebuttonsinterface.h
     include/nmtitlebar.h
@@ -26,6 +27,7 @@ set(NOAHQPE_SOURCES
     src/noahtheme.cpp
     src/noahstyle.cpp
     src/qpeapplication.cpp
+    src/qt2lineedit.cpp
     src/nmtitlebuttonsinterface.cpp
     src/nmtitlebar.cpp
     src/nmqmainwindow.cpp

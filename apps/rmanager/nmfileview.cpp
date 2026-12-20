@@ -500,7 +500,7 @@ void NMFileView::rename()
     }
     m_pRename->setText(item->text());
     m_pRename->selectAll();
-    m_pRename->show();
+    m_pRename->showQpeMaximized();    // vendor: showMaximized()
 }
 
 void NMFileView::endRenaming()
@@ -530,7 +530,7 @@ void NMFileView::newFolder()
         connect(m_pMkdir, &NMDirectoryCreate::lostFocus, this, &NMFileView::endCreating);
     }
     m_pMkdir->setCurrentDir(m_currentDir);
-    m_pMkdir->show();
+    m_pMkdir->showQpeMaximized();    // vendor: showMaximized()
 }
 
 void NMFileView::endCreating()
@@ -551,7 +551,7 @@ void NMFileView::search()
     }
     // At the storage root the vendor searched both disks; the port's one disk is $HOME.
     m_pSearch->setSearchDir(m_atRoot ? QDir::homePath() : m_currentDir);
-    m_pSearch->show();
+    m_pSearch->showQpeMaximized();    // vendor: showMaximized()
 }
 
 void NMFileView::entrySearchDir(const QString &dir)

@@ -68,12 +68,15 @@ ThemeStyle::ThemeStyle(QStyle *base)
 
 // OThemeStyle::drawBaseButton for PushButton / PushButtonDown (bluestorm: Border 1,
 // Highlight 0, Scale Full, no border pixmap): the picture smooth-scaled into the rectangle
-// inset by the decoration width (1); the 1-pixel shade line is drawn in the button colour
-// (it does not show).
+// inset by the decoration width (1), over the button colour (no PushButton colour in the
+// theme: the general background, 243,245,247), which fills the button rectangle: it shows
+// as a light 1-pixel frame and in the picture's transparent corners against darker dialog
+// backgrounds (rmanager's dialogs).
 void ThemeStyle::drawButtonPanel(QPainter *p, const QRect &r, bool sunken) const
 {
     const QImage &img = sunken ? buttonDownImage : buttonImage;
     const QRect in = r.adjusted(1, 1, -1, -1);
+    p->fillRect(r, themeColors().background);
     if (img.isNull() || in.width() <= 0 || in.height() <= 0) {
         p->fillRect(in, themeColors().background);
         return;

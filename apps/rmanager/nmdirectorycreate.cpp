@@ -13,6 +13,7 @@ using Rm::warnOk;
 #include "nmdirectorycreate.h"
 
 #include "noahpaths.h"
+#include "qt2lineedit.h"
 #include "noahtheme.h"
 
 #include <QFile>
@@ -24,12 +25,16 @@ NMDirectoryCreate::NMDirectoryCreate(QWidget *parent)
     : NMQDialog(parent, false)
 {
     setObjectName(QStringLiteral("DirectoryCreate"));
+    // WStyle_ContextHelp and qt_vendor_reserved (Close = "back to the previous window").
+    setContextHelp(true);
+    setCloseIsBack(true);
     setWindowTitle(tr("NewFolder"));
     setClientSize(320, 168);
 
     m_pLineEdit = new QLineEdit(client());
     m_pLineEdit->setMaxLength(30);
     m_pLineEdit->setFrame(false);
+    Noah::setQt2TextPlacement(m_pLineEdit);   // Qt 2 QLineEdit text position
     m_pLineEdit->setGeometry(18, 32, 218, 24);
     connect(m_pLineEdit, &QLineEdit::returnPressed, this, &NMDirectoryCreate::procOK);
 
@@ -38,10 +43,6 @@ NMDirectoryCreate::NMDirectoryCreate(QWidget *parent)
     connect(m_pOkButton, &QPushButton::clicked, this, &NMDirectoryCreate::procOK);
 
     setBackgroundPixmap(QPixmap(Noah::picPath(QStringLiteral("np1000/systemsettings/create_bg.png"))));
-    // The vendor's line edit has no frame; on the host it needs a border to be visible
-    // against the background picture.
-    m_pLineEdit->setStyleSheet(
-        "QLineEdit { background: white; border: 1px solid #7f9db9; }");
 }
 
 NMDirectoryCreate::~NMDirectoryCreate() = default;
@@ -63,14 +64,9 @@ void NMDirectoryCreate::closeEvent(QCloseEvent *e)
     QDialog::closeEvent(e);
 }
 
-void NMDirectoryCreate::paintEvent(QPaintEvent *e)
+void NMDirectoryCreate::paintClient(QPainter &p)
 {
-    NMQDialog::paintEvent(e);
-    QPainter p(this);
-    // The prompt is painted in the client area's coordinates (the vendor painted at
-    // (18,26) of the dialog; the client area starts below the title bar).
-    p.translate(client()->pos());
-    p.setClipRect(client()->rect());
+    // The vendor paintEvent: drawText(18, 26, tr("Input:")) on the dialog (= client area).
     p.drawText(18, 26, tr("Input:"));
 }
 

@@ -39,7 +39,7 @@ signals:
 
 protected:
     void closeEvent(QCloseEvent *) override;
-    void paintEvent(QPaintEvent *) override;
+    void paintClient(QPainter &) override;
 
 private:
     void search(const QString &keyword);

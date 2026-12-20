@@ -21,6 +21,8 @@ NMTitleBar::NMTitleBar(NMTitleButtonsInterface *iface, QWidget *parent)
     help_clk_ = QImage(dir + QStringLiteral("HELP_CLK.png"));
     close_img_ = QImage(dir + QStringLiteral("BTN_CLOSE.png"));
     close_clk_ = QImage(dir + QStringLiteral("BTN_CLOSE_CLK.png"));
+    back_img_ = QImage(dir + QStringLiteral("back.png"));
+    back_clk_ = QImage(dir + QStringLiteral("back_clk.png"));
     ok_img_ = QImage(dir + QStringLiteral("title_btn_ok.png"));
     setFixedHeight(TitleHeight);
     setAttribute(Qt::WA_OpaquePaintEvent);
@@ -33,6 +35,12 @@ NMTitleBar::~NMTitleBar() = default;
 void NMTitleBar::setHelpVisible(bool on)
 {
     help_ = on;
+    update();
+}
+
+void NMTitleBar::setCloseIsBack(bool on)
+{
+    back_ = on;
     update();
 }
 
@@ -181,7 +189,9 @@ void NMTitleBar::paintEvent(QPaintEvent *)
     }
     if (close_) {
         QRect r = buttonRect(WDI::Close);
-        const QImage &img = closeDown && !close_clk_.isNull() ? close_clk_ : close_img_;
+        const QImage &up = back_ ? back_img_ : close_img_;
+        const QImage &down = back_ ? back_clk_ : close_clk_;
+        const QImage &img = closeDown && !down.isNull() ? down : up;
         p.drawImage(r.x() + (r.width() - img.width()) / 2, (TitleHeight - img.height()) / 2, img);
     }
 

@@ -8,6 +8,7 @@
 #include "nmresultview.h"
 #include "nmsearchresult.h"
 #include "noahpaths.h"
+#include "qt2lineedit.h"
 #include "noahtheme.h"
 
 #include <QDir>
@@ -22,15 +23,15 @@ NMFileSearch::NMFileSearch(QWidget *parent)
     : NMQDialog(parent, false)
 {
     setObjectName(QStringLiteral("FileSearch"));
+    // WStyle_ContextHelp and qt_vendor_reserved (Close = "back to the previous window").
+    setContextHelp(true);
+    setCloseIsBack(true);
     setWindowTitle(tr("Search"));
     setClientSize(320, 168);
 
     m_pLineEdit = new QLineEdit(client());
     m_pLineEdit->setFrame(false);
-    // The vendor's line edit has no frame; on the host it needs a border to be visible
-    // against the background picture.
-    m_pLineEdit->setStyleSheet(
-        "QLineEdit { background: white; border: 1px solid #7f9db9; }");
+    Noah::setQt2TextPlacement(m_pLineEdit);   // Qt 2 QLineEdit text position
     m_pLineEdit->setGeometry(18, 32, 218, 24);
     connect(m_pLineEdit, &QLineEdit::returnPressed, this, &NMFileSearch::showResult);
 
@@ -109,11 +110,8 @@ void NMFileSearch::closeEvent(QCloseEvent *e)
     QDialog::closeEvent(e);
 }
 
-void NMFileSearch::paintEvent(QPaintEvent *e)
+void NMFileSearch::paintClient(QPainter &p)
 {
-    NMQDialog::paintEvent(e);
-    QPainter p(this);
-    p.translate(client()->pos());
-    p.setClipRect(client()->rect());
+    // The vendor paintEvent: drawText(18, 26, tr("Input:")) on the dialog (= client area).
     p.drawText(18, 26, tr("Input:"));
 }

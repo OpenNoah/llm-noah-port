@@ -35,16 +35,26 @@ public:
     // Qt/Embedded's showMaximized() with the device decoration: the client area fills the
     // screen below the title strip (title at the top edge, the borders off screen).
     void showQpeMaximized();
+    // Qt 2 WStyle_ContextHelp: the title bar's Help button.
+    void setContextHelp(bool on);
+    // The vendor libqte's QWidget::qt_vendor_reserved: Close drawn as "back" (back.png).
+    void setCloseIsBack(bool on);
 
     enum { BorderLeft = 2, BorderRight = 2, BorderTop = 1, BorderBottom = 4 };   // BlueStormDecoration::metric
 
 protected:
+    // Painting over the client area's background (picture or palette), in client
+    // coordinates: what the vendor dialogs' paintEvent draws on the dialog widget (which is
+    // the client area under Qt/Embedded's decoration).
+    virtual void paintClient(QPainter &) {}
+
     bool event(QEvent *) override;
     void paintEvent(QPaintEvent *) override;
     void resizeEvent(QResizeEvent *) override;
     void showEvent(QShowEvent *) override;
 
 private:
+    friend class NMQDialogClient;
     NMTitleBar *bar_ = nullptr;
     QWidget *client_ = nullptr;
     bool placed_ = false;
