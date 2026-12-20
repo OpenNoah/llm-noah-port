@@ -34,9 +34,14 @@ mnt/Data/calc/cal_zero.mp3
 mnt/ProgFS/QtPalmtop/apps/1Math/08SciCal.desktop
 mnt/ProgFS/QtPalmtop/apps/6Tools/00rmanager.desktop
 mnt/ProgFS/QtPalmtop/apps/resourcemanager.app
+mnt/ProgFS/QtPalmtop/help/zh_CN/html/DirectoryCreate.html
+mnt/ProgFS/QtPalmtop/help/zh_CN/html/FileRename.html
+mnt/ProgFS/QtPalmtop/help/zh_CN/html/FileSearch.html
 mnt/ProgFS/QtPalmtop/help/zh_CN/html/SciCal-SciCalWindow.html
 mnt/ProgFS/QtPalmtop/help/zh_CN/html/SciCal-SimpleWindow.html
 mnt/ProgFS/QtPalmtop/help/zh_CN/html/SciCalWindow.html
+mnt/ProgFS/QtPalmtop/help/zh_CN/html/SearchResult.html
+mnt/ProgFS/QtPalmtop/help/zh_CN/html/rmanager.html
 mnt/ProgFS/QtPalmtop/i18n/en/addressbook.ts
 mnt/ProgFS/QtPalmtop/i18n/en/advancedfm.ts
 mnt/ProgFS/QtPalmtop/i18n/en/appearance.ts

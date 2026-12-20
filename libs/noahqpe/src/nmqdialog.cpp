@@ -1,4 +1,7 @@
 #include "nmqdialog.h"
+#include <QCoreApplication>
+#include "noahpaths.h"
+#include "nmhelpbrowser.h"
 
 #include "nmtitlebar.h"
 #include "noahtheme.h"
@@ -40,6 +43,10 @@ NMQDialog::NMQDialog(QWidget *parent, bool modal, Qt::WindowFlags f)
     bar_->setHelpVisible(false);
     client_ = new NMQDialogClient(this);
     connect(bar_, &NMTitleBar::closeClicked, this, [this] { reject(); });
+    // Opie's context help: the help page of the application and the window's name.
+    connect(bar_, &NMTitleBar::helpClicked, this, [this] {
+        NMHelpBrowser::showHelp(Noah::helpFile(QCoreApplication::applicationName(), objectName()), this);
+    });
 }
 
 NMQDialog::~NMQDialog() = default;

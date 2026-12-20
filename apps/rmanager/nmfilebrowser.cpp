@@ -71,11 +71,8 @@ void NMFileBrowser::init(const QString &dir)
     fileView = new NMFileView(dir, client(), hidden, symlinks, false);
     fileView->setGeometry(0, 20, 320, 194);
     fileView->setAllColumnsShowFocus(true);
-    // The vendor window has context help (the "?" title-bar button).
-    titleBarWidget()->setHelpVisible(true);
-    connect(titleBarWidget(), &NMTitleBar::helpClicked, this, [this] {
-        NMHelpBrowser::showHelp(Noah::helpFile(QStringLiteral("rmanager"), objectName()), this);
-    });
+    // The vendor window has context help (the "?" title-bar button: rmanager.html).
+    setContextHelp(true);
 
     connect(fileView, &NMFileView::endDeleting, this, &NMFileBrowser::hideTip);
     connect(fileView, &NMFileView::endPasting, this, &NMFileBrowser::hideTip);

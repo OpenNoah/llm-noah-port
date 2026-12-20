@@ -35,7 +35,8 @@ public:
     // Qt/Embedded's showMaximized() with the device decoration: the client area fills the
     // screen below the title strip (title at the top edge, the borders off screen).
     void showQpeMaximized();
-    // Qt 2 WStyle_ContextHelp: the title bar's Help button.
+    // Qt 2 WStyle_ContextHelp: the title bar's Help button, which opens the help page
+    // <application>-<objectName>.html, <objectName>.html or <application>.html.
     void setContextHelp(bool on);
     // The vendor libqte's QWidget::qt_vendor_reserved: Close drawn as "back" (back.png).
     void setCloseIsBack(bool on);

@@ -19,6 +19,11 @@ noah 16), Qt 6's is ascent+descent. FONT_ASCENT is set to the Qt 2 ascent and
 FONT_DESCENT to the Qt 2 descent + 1, so that text placement (vertical centring, line
 spacing) comes out as on the device.
 
+Zero-width format characters (ZWSP, ZWNJ, ZWJ, word joiner, BOM) are added as empty
+glyphs with no advance: the ports insert them to steer Qt 6's line breaking (the help
+browser), and without a glyph Qt takes them from a fallback font whose larger metrics then
+raise the line height.
+
 usage: convert-fonts.py <vendor fonts dir> <output dir>
 """
 import os
@@ -74,6 +79,21 @@ def patch(text, weight, slant, size):
     return text[:m.start()] + "STARTPROPERTIES %d" % count + text[m.end():]
 
 
+ZERO_WIDTH = (0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF)
+
+
+def add_zero_width(text):
+    present = {int(m) for m in re.findall(r"^ENCODING (\d+)$", text, re.M)}
+    glyphs = "".join("STARTCHAR uni%04X\nENCODING %d\nSWIDTH 0 0\nDWIDTH 0 0\nBBX 1 1 0 0\n"
+                     "BITMAP\n00\nENDCHAR\n" % (u, u) for u in ZERO_WIDTH if u not in present)
+    if not glyphs:
+        return text
+    n = glyphs.count("STARTCHAR")
+    text = re.sub(r"^CHARS (\d+)$", lambda m: "CHARS %d" % (int(m.group(1)) + n), text, count=1, flags=re.M)
+    i = text.rindex("ENDFONT")
+    return text[:i] + glyphs + text[i:]
+
+
 def pin_timestamps(path):
     """Fixed head.created/modified (fonttosfnt writes the current time), so that a rebuild
     gives the same bytes. The value is the vendor fonts' date, 2010-11-02."""
@@ -90,7 +110,7 @@ def main():
     for name, weight, slant in FONTS:
         size = int(name.split("_")[1].split(".")[0])
         with open(os.path.join(src, name), encoding="latin-1") as f:
-            text = patch(f.read(), weight, slant, size)
+            text = add_zero_width(patch(f.read(), weight, slant, size))
         out = os.path.join(dst, name[:-4] + ".otb")
         with tempfile.TemporaryDirectory() as tmp:
             bdf = os.path.join(tmp, name)
