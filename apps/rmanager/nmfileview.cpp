@@ -231,12 +231,41 @@ void NMFileView::lastDir()
 
 void NMFileView::keyPressEvent(QKeyEvent *e)
 {
+    // Qt 2's QListView did nothing on the press of Return/Enter over a plain row; the
+    // vendor acts on the release (below).
     if (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) {
-        if (auto *item = currentItem())
-            itemDoubleClicked(item);
+        m_returnPressed = true;
+        e->accept();
         return;
     }
     QListWidget::keyPressEvent(e);
+}
+
+void NMFileView::keyReleaseEvent(QKeyEvent *e)
+{
+    // The vendor (keyReleaseEvent): Return/Enter opens a folder, opens a selected file and
+    // only selects an unselected one, on the release.
+    if (e->key() != Qt::Key_Return && e->key() != Qt::Key_Enter) {
+        QListWidget::keyReleaseEvent(e);
+        return;
+    }
+    // Only a key pressed here: the release of the Return that accepted a dialog (rename,
+    // new folder) does not open the entry the refresh made current. (On the device that
+    // release raced the dialog's closing and usually reached the list, which then went
+    // up a level.)
+    if (!m_returnPressed)
+        return;
+    m_returnPressed = false;
+    QListWidgetItem *item = currentItem();
+    if (!item)
+        return;
+    auto *fi = static_cast<NMFileItem *>(item);
+    if (fi->isDisk() || fi->isDir())
+        itemDoubleClicked(item);
+    else if (item->isSelected())
+        itemDoubleClicked(item);
+    else
+        item->setSelected(true);
 }
 
 void NMFileView::mouseDoubleClickEvent(QMouseEvent *)

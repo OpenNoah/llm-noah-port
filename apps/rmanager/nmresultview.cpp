@@ -77,13 +77,32 @@ void NMResultView::sortByColumn(int column)
 
 void NMResultView::keyPressEvent(QKeyEvent *e)
 {
-    // Enter on the current item behaves like a double click (the vendor).
+    // Nothing on the press of Return/Enter (Qt 2's QListView); the vendor acts on the
+    // release.
     if (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) {
-        if (auto *item = currentItem())
-            itemDoubleClicked(item);
+        m_returnPressed = true;
+        e->accept();
         return;
     }
     QListWidget::keyPressEvent(e);
+}
+
+void NMResultView::keyReleaseEvent(QKeyEvent *e)
+{
+    // The vendor: Return/Enter on the current item behaves like a double click.
+    if (e->key() != Qt::Key_Return && e->key() != Qt::Key_Enter) {
+        QListWidget::keyReleaseEvent(e);
+        return;
+    }
+    // Only a key pressed here: the release of the Return that accepted a dialog (rename,
+    // new folder) does not open the entry the refresh made current. (On the device that
+    // release raced the dialog's closing and usually reached the list, which then went
+    // up a level.)
+    if (!m_returnPressed)
+        return;
+    m_returnPressed = false;
+    if (auto *item = currentItem())
+        itemDoubleClicked(item);
 }
 
 void NMResultView::itemClicked(QListWidgetItem *item)

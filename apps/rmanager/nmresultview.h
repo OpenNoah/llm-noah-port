@@ -42,6 +42,8 @@ signals:
 
 protected:
     void keyPressEvent(QKeyEvent *) override;
+    void keyReleaseEvent(QKeyEvent *) override;
+    bool m_returnPressed = false;   // a Return/Enter press came to this list
     void listResizeEvent(QResizeEvent *) override;
 
 private:
