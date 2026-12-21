@@ -15,7 +15,8 @@ void createDefautDir();
 #include <qfile.h>
 #include <qapplication.h>
 #include <stdlib.h>        /* getenv */
-#include <QFileDialog>
+#include <QFileInfo>
+#include "nmfilebrowser.h"
 #include "vlemainwindow.h"
 #include "vltr.h"
 
@@ -96,9 +97,21 @@ void VLECurveWnd::procSaveClicked()
     if (g_pMainWindow)
         g_pMainWindow->stop();
     createDefautDir();
-    // 保存图片: libnmui's save dialog is not ported to the port yet; a host dialog stands in.
-    QString name = QFileDialog::getSaveFileName(this, tr("\xb1\xa3\xb4\xe6\xcd\xbc\xc6\xac"),
-                                                VLE_DEFAULT_DIR, QStringLiteral("*.png"));
+    // 保存图片: the device's save dialog (NMFileBrowser in save mode)
+    static QString lastDir;
+    QString name;
+    {
+        NMFileBrowser dlg(this, NMFileBrowser::Save);
+        dlg.setClientSize(320, 214);
+        dlg.moveTo(0, 0);
+        dlg.changeCaption(tr("\xb1\xa3\xb4\xe6\xcd\xbc\xc6\xac"));
+        dlg.setDir(lastDir.isEmpty() ? VLE_DEFAULT_DIR : lastDir);
+        dlg.setNameFilter(QStringLiteral("*.png"));
+        if (dlg.exec() == QDialog::Accepted) {
+            name = dlg.GetSaveFileName();
+            lastDir = QFileInfo(name).absolutePath();
+        }
+    }
     if (!name.isEmpty()) {
         if (name.right(4) != ".png")
             name += QString(".png");

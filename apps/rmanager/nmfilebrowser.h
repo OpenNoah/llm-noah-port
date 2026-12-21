@@ -19,6 +19,7 @@ class NMFileView;
 class NMShiftLabel;
 class NMFileItem;
 class QPushButton;
+class QLineEdit;
 
 class NMFileBrowser : public NMQDialog
 {
@@ -29,6 +30,12 @@ public:
     // The open dialog (the vendor's modal NMFileBrowser): the same list with a delete and a
     // rename title button and OK / Cancel below; other apps pick a file with it.
     NMFileBrowser(QWidget *parent, bool openDialog);
+    // The save dialog (the vendor's NMSaveFileDialog): the same list under a file name line
+    // and a Save button; GetSaveFileName() is the chosen path.
+    enum SaveMode { Save };
+    NMFileBrowser(QWidget *parent, SaveMode);
+    void setFileName(const QString &name);
+    QString GetSaveFileName() const;
     ~NMFileBrowser() override;
 
     QString GetButtonImageSrc(WindowDecorationInterface::Button, int state) const override;
@@ -76,6 +83,8 @@ private:
     QTimer *m_timer = nullptr;
     QString m_fileToCopy;
     bool m_dialog = false;
+    bool m_save = false;
+    QLineEdit *m_nameEdit = nullptr;
     bool m_needConfirm = true;
     bool m_multi = false;
     QPushButton *m_ok = nullptr;

@@ -261,17 +261,36 @@ VLEMainWindow::VLEMainWindow(QWidget *parent)
     initUI();
 }
 
-// 保存实验: the vendor opens its NMSaveFileDialog on the lab folder (libnmui, not ported
-// to the port yet); a host file dialog stands in.
+// 保存实验: the device's save dialog (NMFileBrowser in save mode); it remembers its folder.
+// Vendor quirk kept: the overwrite question is asked here only when ".vle" has to be added.
 int VLEMainWindow::procSave()
 {
+    static QString lastDir;
     m_canvas->stop();
     createDefautDir();
-    QString name = QFileDialog::getSaveFileName(this, GB("\xb1\xa3\xb4\xe6\xca\xb5\xd1\xe9"),
-                                                VLE_DEFAULT_DIR, QStringLiteral("*") + FILE_EXTENDED_NAME);
-    if (name.isEmpty()) {
-        m_canvas->run();
-        return false;
+    QString name;
+    {
+        NMFileBrowser dlg(this, NMFileBrowser::Save);
+        dlg.setClientSize(320, 214);
+        dlg.moveTo(0, 0);
+        dlg.changeCaption(GB("\xb1\xa3\xb4\xe6\xca\xb5\xd1\xe9"));   // 保存实验
+        dlg.setDir(lastDir.isEmpty() ? VLE_DEFAULT_DIR : lastDir);
+        dlg.setNameFilter(QStringLiteral("*") + FILE_EXTENDED_NAME);
+        if (dlg.exec() != QDialog::Accepted) {
+            m_canvas->run();
+            return false;
+        }
+        name = dlg.GetSaveFileName();
+        lastDir = QFileInfo(name).absolutePath();
+    }
+    if (name.right(4) != FILE_EXTENDED_NAME && QFile::exists(name + FILE_EXTENDED_NAME)) {
+        // 文件已存在，是否要替换现有文件? 是 / 否
+        if (NK2MessageBox::information(this, QString(),
+                GB("\xce\xc4\xbc\xfe\xd2\xd1\xb4\xe6\xd4\xda\xa3\xac\xca\xc7\xb7\xf1\xd2\xaa\xcc\xe6\xbb\xbb\xcf\xd6\xd3\xd0\xce\xc4\xbc\xfe?"),
+                GB("\xca\xc7"), GB("\xb7\xf1"), QString(), 0, -1) != 0) {
+            m_canvas->run();
+            return false;
+        }
     }
     if (name.right(4) != FILE_EXTENDED_NAME)
         name += FILE_EXTENDED_NAME;

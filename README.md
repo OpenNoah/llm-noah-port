@@ -188,8 +188,8 @@ the attribute dialogs (resistor, cell, lamp, meters, fuse, relay, coil and magne
 black box, password), the program and variable editors, the curve windows and the note
 editor. A circuit file (`.vle`) opens, solves and draws the same as the vendor's
 (`vle_probe file.vle out.png`). Not ported yet: the welcome window, the `.nwf` Flash help,
-the loop-mounted courseware, the instructions window, and the device's file browser for
-open and save (a host file dialog stands in).
+the loop-mounted courseware and the instructions window. Open and save use rmanager's file
+browser (`NMFileBrowser`, open and save modes).
 
 - Records of the simulator keep the device's layout (32-bit words); strings in them are
   4-byte handles into a pool (`str32.h`).

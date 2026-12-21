@@ -7,7 +7,12 @@
 #include "vllineedit.h"
 #include "vlcanvasdata.h"
 
+#include "nmfilebrowser.h"
+
 #include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QTimer>
@@ -25,7 +30,7 @@ private slots:
         auto *t = new QTimer(this);
         connect(t, &QTimer::timeout, [] {
             if (auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget()))
-                if (!qobject_cast<NK2Dialog *>(d))
+                if (!qobject_cast<NK2Dialog *>(d) && !qobject_cast<NMFileBrowser *>(d))
                 d->accept();
         });
         t->start(30);
@@ -72,6 +77,37 @@ private slots:
         ok->click();
         QCOMPARE(FOBJ(0).name.get(), QStringLiteral("R9"));
         QCOMPARE(FOBJ(0).d232, 47.0);
+    }
+
+    // The save and open dialogs (the shared file browser in dialog mode).
+    void fileDialogs()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile f(dir.path() + QStringLiteral("/a.vle"));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.close();
+        {
+            NMFileBrowser save(nullptr, NMFileBrowser::Save);
+            save.setDir(dir.path());
+            save.setNameFilter(QStringLiteral("*.vle"));
+            save.show();
+            QApplication::processEvents();
+            save.setFileName(QStringLiteral("new"));
+            QTimer::singleShot(0, &save, &QDialog::accept);   // (accept() is the Save button)
+            QCOMPARE(save.exec(), int(QDialog::Accepted));
+            QCOMPARE(save.GetSaveFileName(), QDir(dir.path()).canonicalPath() + QStringLiteral("/new"));
+        }
+        {
+            NMFileBrowser open(nullptr, true);
+            open.setDir(dir.path());
+            open.setNameFilter(QStringLiteral("*.vle"));
+            open.show();
+            QApplication::processEvents();
+            QVERIFY(!open.selectedItem());
+            QTimer::singleShot(0, &open, &QDialog::reject);
+            QCOMPARE(open.exec(), int(QDialog::Rejected));
+        }
     }
 };
 

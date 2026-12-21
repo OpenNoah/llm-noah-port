@@ -30,6 +30,8 @@ using Rm::warnOk;
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QKeyEvent>
+#include <QFileInfo>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QSettings>
 #include <QTimer>
@@ -47,7 +49,24 @@ NMFileBrowser::NMFileBrowser(QWidget *parent, bool openDialog)
     init(NMFileView::storageRoot());
 }
 
+NMFileBrowser::NMFileBrowser(QWidget *parent, SaveMode)
+    : NMQDialog(parent, true), m_dialog(true), m_save(true)
+{
+    init(NMFileView::storageRoot());
+}
+
 NMFileBrowser::~NMFileBrowser() = default;
+
+void NMFileBrowser::setFileName(const QString &name)
+{
+    if (m_nameEdit)
+        m_nameEdit->setText(name);
+}
+
+QString NMFileBrowser::GetSaveFileName() const
+{
+    return fileView->cd() + QLatin1Char('/') + (m_nameEdit ? m_nameEdit->text() : QString());
+}
 
 void NMFileBrowser::setMultiSelection(bool enable)
 {
@@ -80,6 +99,35 @@ QString NMFileBrowser::selectedPath() const
 // directory is entered instead of closing.
 void NMFileBrowser::accept()
 {
+    if (m_save) {
+        // The vendor's NMSaveFileDialog::accept: no name warns; a selected directory is
+        // entered; a name that is a directory enters it; an existing file asks first.
+        if (m_nameEdit->text().isEmpty()) {
+            warnOk(this, QCoreApplication::translate("NMSaveFileDialog", "Warning"),
+                   QCoreApplication::translate("NMSaveFileDialog", "Please input filename first."));
+            return;
+        }
+        NMFileItem *sel = selectedItem();
+        if (sel && sel->isDir()) {
+            fileView->setDir(sel->getFilePath());
+            return;
+        }
+        const QString name = GetSaveFileName();
+        const QFileInfo fi(name);
+        if (fi.isDir()) {
+            fileView->setDir(name);
+            m_nameEdit->clear();
+            return;
+        }
+        if (fi.exists()
+            && askYesNo(this, QCoreApplication::translate("NMSaveFileDialog", "warning"),
+                        QCoreApplication::translate("NMSaveFileDialog", "replace?"))
+                != NMMessageBox::Yes)
+            return;
+        NMQDialog::accept();
+        emit lostFocus();
+        return;
+    }
     NMFileItem *it = selectedItem();
     if (!it) {
         if (m_needConfirm) {
@@ -151,22 +199,44 @@ void NMFileBrowser::init(const QString &dir)
                         pix.height());
     m_pTip->hide();
     if (m_dialog) {
-        // Zone C: OK and Cancel (a 1x5 grid: columns 1 and 3 of five equal ones).
+        // Zone C: OK and Cancel (a 1x5 grid: columns 1 and 3 of five equal ones); the save
+        // dialog has the file name line and the Save button under the path instead.
         zone->setGeometry(0, 0, 320, 26);
         m_pPathShift->setGeometry(30, 0, 290, 26);
         m_pIcon->setGeometry(0, 0, 30, 26);
-        fileView->setGeometry(0, 26, 320, 162);
-        m_ok = new QPushButton(QString::fromUtf8("\xe7\xa1\xae\xe5\xae\x9a"), client());      // 确定
-        m_cancel = new QPushButton(QString::fromUtf8("\xe5\x8f\x96\xe6\xb6\x88"), client());  // 取消
-        m_ok->setGeometry(64, 188, 64, 26);
-        m_cancel->setGeometry(192, 188, 64, 26);
-        connect(m_ok, &QPushButton::clicked, this, &NMFileBrowser::accept);
-        connect(m_cancel, &QPushButton::clicked, this, &NMFileBrowser::reject);
-        connect(m_cancel, &QPushButton::clicked, this, &NMFileBrowser::lostFocus);
+        if (m_save) {
+            QLabel *lbl = new QLabel(QCoreApplication::translate("NMSaveFileDialog", "FileName"), client());
+            lbl->setGeometry(0, 26, 54, 26);
+            lbl->setStyleSheet(QStringLiteral("background-color: #bec5ca;"));
+            m_nameEdit = new QLineEdit(client());
+            m_nameEdit->setGeometry(54, 26, 222, 26);
+            m_ok = new QPushButton(QCoreApplication::translate("NMSaveFileDialog", "Save"), client());
+            m_ok->setGeometry(276, 26, 44, 26);
+            connect(m_ok, &QPushButton::clicked, this, &NMFileBrowser::accept);
+            fileView->setGeometry(0, 52, 320, 162);
+            SetCustomButtons(2);
+        } else {
+            fileView->setGeometry(0, 26, 320, 162);
+            m_ok = new QPushButton(QString::fromUtf8("\xe7\xa1\xae\xe5\xae\x9a"), client());      // 确定
+            m_cancel = new QPushButton(QString::fromUtf8("\xe5\x8f\x96\xe6\xb6\x88"), client());  // 取消
+            m_ok->setGeometry(64, 188, 64, 26);
+            m_cancel->setGeometry(192, 188, 64, 26);
+            connect(m_ok, &QPushButton::clicked, this, &NMFileBrowser::accept);
+            connect(m_cancel, &QPushButton::clicked, this, &NMFileBrowser::reject);
+            connect(m_cancel, &QPushButton::clicked, this, &NMFileBrowser::lostFocus);
+        }
+        if (m_save)
+            connect(fileView, &QListWidget::itemClicked, this, [this](QListWidgetItem *it) {
+                auto *fi = static_cast<NMFileItem *>(it);   // a clicked file fills the name line
+                if (fi && !fi->isDir() && !fi->isDisk())
+                    m_nameEdit->setText(fi->text());
+            });
         fileView->setOpenMode(true);
         connect(fileView, &NMFileView::fileChosen, this, &NMFileBrowser::accept);
         setMultiSelection(false);
         setCloseIsBack(true);
+        if (m_save)
+            setContextHelp(false);
     } else {
         setResizable(true);
     }
