@@ -15,7 +15,7 @@ int main(int argc, char **argv)
 {
     qputenv("QT_QPA_PLATFORM", qgetenv("QT_QPA_PLATFORM").isEmpty() ? "offscreen" : qgetenv("QT_QPA_PLATFORM"));
     QPEApplication app(argc, argv, QPEApplication::GuiClient);
-    if (argc < 3) { fprintf(stderr, "usage: vle_probe file.vle out.png\n"); return 2; }
+    if (argc < 3) { fprintf(stderr, "usage: vle_probe file.vle out.png [closed.vle]\n"); return 2; }
     QDir().mkpath("/tmp/vle");
     VLECanvasView canvas;
     {   // initUI loads the component pictures from a single-shot timer
@@ -34,6 +34,21 @@ int main(int argc, char **argv)
         int n = 0; for (int i = 0; i < 200; i++) if (fact_two_obj[i * 78 + 2]) n++;
         int w = 0; for (int i = 0; i < 500; i++) if (dianxian[i * 212 + 205]) w++;
         fprintf(stderr, "objects %d wires %d\n", n, w); }
+    if (argc > 3) {   // close every switch, save as argv[3] (the same experiment in the vendor)
+        extern int fact_ddszkg[1300]; extern int fact_two_obj[];
+        int n = 0;
+        for (int i = 0; i < 200; i++)
+            if (fact_two_obj[i * 78 + 2] && fact_two_obj[i * 78 + 1] == 7) { fact_two_obj[i * 78 + 4] = 0; n++; }
+        for (int i = 0; i < 50; i++)
+            if (fact_ddszkg[i * 26 + 3]) { fact_ddszkg[i * 26 + 5] = 1; n++; }
+        fprintf(stderr, "closed %d switches\n", n);
+        canvas.saveToFile(QString("/tmp/vle/probe_tmp2.bin"), "/tmp/vle/probe_res2.bin");
+        VLStorage out;
+        out.m_version = 2;
+        out.setDataURL("/tmp/vle/probe_tmp2.bin");
+        out.setResURL("/tmp/vle/probe_res2.bin");
+        fprintf(stderr, "save %d\n", out.save(argv[3]));
+    }
     canvas.doing();
     canvas.show();
     app.processEvents();

@@ -37,6 +37,7 @@
 #include <qtextcodec.h>      /* Draw_baoxiansi's GBK sound path */
 #include <qpointarray.h>      /* drawDianXian's curves */
 #include "nk2mp3.h"          /* NK2Mp3::playMp3 (static) */
+#include "vltr.h"
 
 /* fact_two_obj (@0x7677C8, defined in vlecanvasview.cpp): declared as
  * the record array FtoObj[200] (vlcanvasdata.h, VL_FTO_AS_RECORD), as

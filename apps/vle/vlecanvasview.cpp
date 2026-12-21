@@ -5235,7 +5235,7 @@ struct DxObj { int w[212]; };   /* one dianxian wire record, 848 B */
 #define DXW(j, k)   ((*(DxObj (*)[500])dianxian)[j].w[k])
 
 struct HdbObj {
-    QString name;        /* +0 */
+    Str32 name;          /* +0 */
     int     x, y;        /* +4/+8 */
     int     flag;        /* +12 */
     int     w16, w20;    /* +16/+20 */
@@ -5244,6 +5244,7 @@ struct HdbObj {
     double  d40;         /* +40 (0.5) */
     int     w[44];       /* +48.. (word k at +48 + 4k) */
 };
+static_assert(sizeof(HdbObj) == 224, "layout of the device record");
 #define HDB(i)      ((*(HdbObj (*)[50])fact_hdbzq)[i])
 
 /* @0x548268: the 滑动变阻器 (slide rheostat), named 滑动变阻器N. Takes
@@ -5320,13 +5321,14 @@ int VLECanvasView::createBianZhuQi()
 
 /* One fact_ddszkg single-pole double-throw switch record (104 B). */
 struct DdsObj {
-    QString name;        /* +0 */
+    Str32 name;          /* +0 */
     int     x, y;        /* +4/+8 */
     int     flag;        /* +12 */
     int     w16;         /* +16 */
     int     state;       /* +20 the throw (0, 1 or 2) */
     int     w[20];       /* +24.. (word k at +24 + 4k) */
 };
+static_assert(sizeof(DdsObj) == 104, "layout of the device record");
 #define DDSO(i)     ((*(DdsObj (*)[50])fact_ddszkg)[i])
 
 /* @0x52E4F0 (1460 B): the 单刀双掷开关 (SPDT switch, a fact_ddszkg
@@ -5781,9 +5783,10 @@ int VLECanvasView::createDianChi9V()
  * are in use the scan ends at 500 and the writes overrun (vendor, kept).
  * Notes 16 §77. */
 struct F3Obj {           /* one fact_3_15vbiao record, 144 B */
-    QString name;        /* +0 */
+    Str32 name;          /* +0 */
     int     w[35];       /* word k (+4k) is w[k - 1] */
 };
+static_assert(sizeof(F3Obj) == 144, "layout of the device record");
 #define F3REC(i)    ((*(F3Obj (*)[200])fact_3_15vbiao)[i])
 #define F3W(i, k)   (F3REC(i).w[(k) - 1])
 int VLECanvasView::createPuTongFuTeBiao()
@@ -6596,7 +6599,7 @@ int judge_name(const QString& name)
 
 /* One fact_dcjdq relay record (136 B). */
 struct DcjObj {
-    QString name;        /* +0 */
+    Str32 name;          /* +0 */
     int     x, y;        /* +4/+8 */
     int     flag;        /* +12 */
     int     w16;         /* +16 */
@@ -6604,6 +6607,7 @@ struct DcjObj {
     double  d24, d32;    /* +24/+32 */
     int     w40[24];     /* +40..+135 (word k at +40 + 4k) */
 };
+static_assert(sizeof(DcjObj) == 136, "layout of the device record");
 #define DCJ(i)      ((*(DcjObj (*)[50])fact_dcjdq)[i])
 
 /* @0x532F44: the 电磁继电器 (relay, a fact_dcjdq record). Six junction

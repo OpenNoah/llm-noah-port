@@ -3,6 +3,8 @@
  * Checked against the disassembly only. */
 
 #include "vlstorage.h"
+#include <QFileInfo>
+#include <QByteArray>
 #include "qt2compat.h"
 #include <QStorageInfo>
 #include <QTextStream>
@@ -320,13 +322,18 @@ int VLStorage::save(const char* path)
         m_error = 2;
         return 2;
     }
+    // The vendor measured the free space of /mnt/UsrDisk or /mnt/mmc; the port measures the
+    // folder the file goes to (the file itself need not exist yet).
     const char* disk;
+    QByteArray dir;
     if (strncmp(path, "/mnt/UsrDisk", 12) == 0)
         disk = "/mnt/UsrDisk";
     else if (strncmp(path, "/mnt/mmc", 8) == 0)
         disk = "/mnt/mmc";
-    else
-        disk = path;
+    else {
+        dir = QFileInfo(QString::fromLocal8Bit(path)).absolutePath().toLocal8Bit();
+        disk = dir.constData();
+    }
     if (!CheckDiskFree(disk)) {
         m_error = 6;
         return 6;

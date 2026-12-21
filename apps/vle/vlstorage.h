@@ -53,6 +53,7 @@ public:
 
 private:
     friend class VLEMainWindow;   /* openFromFile reads m_version */
+    friend int main(int, char **);   /* tools/vle_probe */
     void delVLData(tagVLData* d);
     void newVLData(tagVLData* d, int32_t size);
 
