@@ -6,6 +6,9 @@
 #include "nk2messagebox.h"
 #include "mytoolbar.h"
 #include "dialogs_pending.h"
+#include "vlecurvewnd.h"
+#include "vlecurvesetup.h"
+#include "vlevarbcurve.h"
 
 #include <QCloseEvent>
 #include <QColorDialog>
@@ -164,8 +167,12 @@ void VLEMainWindow::keyPressEvent(QKeyEvent *e)
         NK2Dialog::keyPressEvent(e);
 }
 
+VLEMainWindow *g_pMainWindow = nullptr;
+
 VLEMainWindow::~VLEMainWindow()
 {
+    if (g_pMainWindow == this)
+        g_pMainWindow = nullptr;
     for (int i = 0; i < 3; i++) {
         delete m_menu[i];
         m_menu[i] = nullptr;
@@ -176,9 +183,26 @@ VLEMainWindow::~VLEMainWindow()
     m_canvas = nullptr;
 }
 
+// Opens the curve window, or refuses while it is visible and recording.
 void VLEMainWindow::procVarbCurve()
 {
-    qWarning("VLE: the variable curve window is not ported yet");
+    if (!m_curveWnd || !m_curveWnd->isVisible() || !m_curveWnd->m_recording) {
+        VLECurveSetup dlg(this);
+        if (dlg.exec() == QDialog::Accepted) {
+            if (!m_curveWnd) {
+                m_curveWnd = new VLECurveWnd(client());
+                m_curveWnd->setGeometry(160, 0, 160, 120);
+                connect(m_canvas, SIGNAL(stepRepaint()), m_curveWnd->m_curve, SLOT(updateWindow()));
+            } else {
+                m_curveWnd->m_curve->loadSetting();
+                m_curveWnd->m_curve->updateWindow();
+            }
+            m_curveWnd->show();
+        }
+    } else {
+        // 请先停止记录变量曲线
+        NK2MessageBox::message(QString(), GB("\xc7\xeb\xcf\xc8\xcd\xa3\xd6\xb9\xbc\xc7\xc2\xbc\xb1\xe4\xc1\xbf\xc7\xfa\xcf\xdf"), QString(), this);
+    }
 }
 
 void VLEMainWindow::initTitleWidgets()
@@ -221,6 +245,7 @@ void VLEMainWindow::initUI()
 VLEMainWindow::VLEMainWindow(const QString &path, QWidget *parent)
     : NK2Dialog(parent, "VLEMainWindow", 9, true)
 {
+    g_pMainWindow = this;
     initUI();
     if (!path.isEmpty()) {
         m_path = path;
@@ -231,6 +256,7 @@ VLEMainWindow::VLEMainWindow(const QString &path, QWidget *parent)
 VLEMainWindow::VLEMainWindow(QWidget *parent)
     : NK2Dialog(parent, "VLEMainWindow", 9, true)
 {
+    g_pMainWindow = this;
     initUI();
 }
 

@@ -13,6 +13,7 @@ class QPopupMenu;
 class VLEToolBox;
 class VLECanvasView;
 
+class VLECurveWnd;
 class VLEMainWindow : public NK2Dialog
 {
     Q_OBJECT
@@ -66,7 +67,10 @@ private:
     QPopupMenu *m_menu[3];
     VLEToolBox *m_toolBox;
     VLECanvasView *m_canvas;
+    VLECurveWnd *m_curveWnd = nullptr;
     QString m_path;
 };
+
+extern VLEMainWindow *g_pMainWindow;   /* the editor window (the curve window stops and resumes the run) */
 
 #endif

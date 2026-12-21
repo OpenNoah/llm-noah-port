@@ -21,6 +21,7 @@
 #include "vleheihezi.h"
 #include "vleinputpassword.h"
 #include "vleprogramwnd.h"
+#include "vlenoteedit.h"
 #include "vlevariantwnd.h"
 #include "vlevarianteditwnd.h"
 
@@ -31,5 +32,4 @@
         int exec() override { qWarning("VLE: " #NAME " is not ported yet"); return QDialog::Rejected; } \
         int getType() { return 0; } \
         void createData() {} void saveData() {} };
-class vleNoteEdit : public QDialog { public: vleNoteEdit(QWidget *p = nullptr, const char * = nullptr) : QDialog(p) {} int exec() override { return 0; } void createData() {} void saveData() {} };
 #endif

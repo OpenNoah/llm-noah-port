@@ -40,7 +40,7 @@ private slots:
         for (int i = 0; i < 7; i++) all << new vleYiBiao((YIBIAO_TYPE)i) << new vleYiBiaoPan((YIBIAO_TYPE)i);
         all << new vleBulbChoice << new vleBaoXianSi << new vleJiDianQi << new vleXianQuanCiTie
             << new vleQieGeCiLiXian << new vleFaDianJi(JIAOLIU_FADIANJI) << new vleFaDianJi(ZHILIU_FADIANJI)
-            << new vleHeiHeZi << new vleInputPassword;
+            << new vleHeiHeZi << new vleInputPassword << new vleNoteEdit;
         for (QDialog *d : all) {
             d->show();
             QApplication::processEvents();

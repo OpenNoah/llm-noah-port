@@ -50,5 +50,6 @@ int main(int argc, char **argv)
     shot(dir, "fadianji_dc", new vleFaDianJi(ZHILIU_FADIANJI));
     shot(dir, "heihezi", new vleHeiHeZi);
     shot(dir, "inputpassword", new vleInputPassword);
+    shot(dir, "noteedit", new vleNoteEdit);
     return 0;
 }
