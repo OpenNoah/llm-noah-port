@@ -22,3 +22,10 @@ target_link_libraries(tst_rmanager PRIVATE Qt6::Test rmanagerui)
 add_test(NAME rmanager COMMAND tst_rmanager)
 set_tests_properties(rmanager PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QPEDIR=${NOAH_QPE_DIR}")
+
+add_executable(tst_vle tst_vle.cpp)
+target_link_libraries(tst_vle PRIVATE Qt6::Test vlecore)
+add_test(NAME vle COMMAND tst_vle)
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/vle")
+set_tests_properties(vle PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QPEDIR=${NOAH_QPE_DIR};NOAH_SETTINGS_DIR=${CMAKE_CURRENT_BINARY_DIR}/vle;HOME=${CMAKE_CURRENT_BINARY_DIR}/vle")
