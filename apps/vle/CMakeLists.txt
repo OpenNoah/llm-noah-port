@@ -30,7 +30,7 @@ add_library(vlecore STATIC
     dialogs_pending.h qt2compat.h
 )
 target_include_directories(vlecore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/compat")
-target_link_libraries(vlecore PUBLIC Noah::Qpe Noah::MadPlayer)
+target_link_libraries(vlecore PUBLIC Noah::Qpe Noah::MadPlayer rmanagerui)
 target_compile_options(vlecore PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-w>)
 
 # vle_probe: development tool (opens a .vle experiment, solves, writes a PNG).

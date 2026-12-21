@@ -17,6 +17,8 @@
 
 class NMFileView;
 class NMShiftLabel;
+class NMFileItem;
+class QPushButton;
 
 class NMFileBrowser : public NMQDialog
 {
@@ -24,12 +26,25 @@ class NMFileBrowser : public NMQDialog
 
 public:
     explicit NMFileBrowser(QWidget *parent = nullptr);
+    // The open dialog (the vendor's modal NMFileBrowser): the same list with a delete and a
+    // rename title button and OK / Cancel below; other apps pick a file with it.
+    NMFileBrowser(QWidget *parent, bool openDialog);
     ~NMFileBrowser() override;
 
     QString GetButtonImageSrc(WindowDecorationInterface::Button, int state) const override;
     void ButtonClicked(WindowDecorationInterface::Button) override;
     QString GetButtonTip(WindowDecorationInterface::Button) override;
     int GetButtonIntervalWidth(WindowDecorationInterface::Button) override;
+
+    // Open-dialog API.
+    void setMultiSelection(bool enable);
+    void setNameFilter(const QString &nameFilter);
+    void setDir(const QString &dir);
+    void setNeedConfirm(bool need) { m_needConfirm = need; }
+    void changeCaption(const QString &caption) { setWindowTitle(caption); }
+    NMFileItem *selectedItem() const;
+    QString selectedPath() const;
+    void accept() override;
 
 public slots:
     void showTip(const QString &tip);
@@ -60,6 +75,11 @@ private:
     QLabel *m_pTip = nullptr;
     QTimer *m_timer = nullptr;
     QString m_fileToCopy;
+    bool m_dialog = false;
+    bool m_needConfirm = true;
+    bool m_multi = false;
+    QPushButton *m_ok = nullptr;
+    QPushButton *m_cancel = nullptr;
 };
 
 #endif // RMANAGER_NMFILEBROWSER_H

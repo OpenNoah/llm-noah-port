@@ -9,6 +9,7 @@
 #include "nmfilebrowser.h"
 
 #include "nmfiletypeiconset.h"
+#include "nmfileitem.h"
 #include "nmfileview.h"
 #include "nmhelpbrowser.h"
 #include "nmtitlebar.h"
@@ -29,6 +30,7 @@ using Rm::warnOk;
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QKeyEvent>
+#include <QPushButton>
 #include <QSettings>
 #include <QTimer>
 
@@ -39,7 +41,60 @@ NMFileBrowser::NMFileBrowser(QWidget *parent)
     init(NMFileView::storageRoot());
 }
 
+NMFileBrowser::NMFileBrowser(QWidget *parent, bool openDialog)
+    : NMQDialog(parent, openDialog), m_dialog(openDialog)
+{
+    init(NMFileView::storageRoot());
+}
+
 NMFileBrowser::~NMFileBrowser() = default;
+
+void NMFileBrowser::setMultiSelection(bool enable)
+{
+    m_multi = enable;
+    fileView->setSelectionMode(enable ? QAbstractItemView::ExtendedSelection
+                                      : QAbstractItemView::SingleSelection);
+}
+
+void NMFileBrowser::setNameFilter(const QString &nameFilter) { fileView->setNameFilter(nameFilter); }
+void NMFileBrowser::setDir(const QString &dir)
+{
+    fileView->setDir(dir);
+    fileView->clearSelection();
+    fileView->setCurrentItem(nullptr);
+}
+
+NMFileItem *NMFileBrowser::selectedItem() const
+{
+    const auto items = fileView->selectedItems();
+    return items.isEmpty() ? nullptr : static_cast<NMFileItem *>(items.first());
+}
+
+QString NMFileBrowser::selectedPath() const
+{
+    NMFileItem *it = selectedItem();
+    return it ? it->getFilePath() : QString();
+}
+
+// The vendor's accept: nothing selected asks for a selection (stays open); one selected
+// directory is entered instead of closing.
+void NMFileBrowser::accept()
+{
+    NMFileItem *it = selectedItem();
+    if (!it) {
+        if (m_needConfirm) {
+            warnOk(this, QString::fromUtf8("\xe6\x8f\x90\xe7\xa4\xba"),                       // 提示
+                   QString::fromUtf8("\xe8\xaf\xb7\xe9\x80\x89\xe6\x8b\xa9\xe9\xa1\xb9\xe7\x9b\xae\xef\xbc\x8c"
+                                     "\xe7\x84\xb6\xe5\x90\x8e\xe7\x82\xb9\xe5\x87\xbb\xe7\xa1\xae\xe5\xae\x9a"));  // 请选择项目，然后点击确定
+            return;
+        }
+    } else if (!m_multi && it->isDir()) {
+        fileView->setDir(it->getFilePath());
+        return;
+    }
+    NMQDialog::accept();
+    emit lostFocus();
+}
 
 void NMFileBrowser::init(const QString &dir)
 {
@@ -47,6 +102,8 @@ void NMFileBrowser::init(const QString &dir)
     SetCustomButtons(7);
     setWindowTitle(tr("Resource Manager"));
     setClientSize(320, 214);
+    if (m_dialog)
+        SetCustomButtons(2);
 
     // The vendor read ~/Settings/Filebrowser.conf [View]/[Menu]; the port keeps the same
     // keys in the port's settings directory.
@@ -93,7 +150,26 @@ void NMFileBrowser::init(const QString &dir)
     m_pTip->setGeometry((320 - pix.width()) / 2, (214 - pix.height()) / 2, pix.width(),
                         pix.height());
     m_pTip->hide();
-    setResizable(true);
+    if (m_dialog) {
+        // Zone C: OK and Cancel (a 1x5 grid: columns 1 and 3 of five equal ones).
+        zone->setGeometry(0, 0, 320, 26);
+        m_pPathShift->setGeometry(30, 0, 290, 26);
+        m_pIcon->setGeometry(0, 0, 30, 26);
+        fileView->setGeometry(0, 26, 320, 162);
+        m_ok = new QPushButton(QString::fromUtf8("\xe7\xa1\xae\xe5\xae\x9a"), client());      // 确定
+        m_cancel = new QPushButton(QString::fromUtf8("\xe5\x8f\x96\xe6\xb6\x88"), client());  // 取消
+        m_ok->setGeometry(64, 188, 64, 26);
+        m_cancel->setGeometry(192, 188, 64, 26);
+        connect(m_ok, &QPushButton::clicked, this, &NMFileBrowser::accept);
+        connect(m_cancel, &QPushButton::clicked, this, &NMFileBrowser::reject);
+        connect(m_cancel, &QPushButton::clicked, this, &NMFileBrowser::lostFocus);
+        fileView->setOpenMode(true);
+        connect(fileView, &NMFileView::fileChosen, this, &NMFileBrowser::accept);
+        setMultiSelection(false);
+        setCloseIsBack(true);
+    } else {
+        setResizable(true);
+    }
 
     installEventFilter(this);
     fileView->installEventFilter(this);
@@ -107,6 +183,15 @@ QString NMFileBrowser::GetButtonImageSrc(WindowDecorationInterface::Button butto
     const bool up = !((state & 1) && (state & 2));
     QString s = Noah::picPath(QStringLiteral("np1000/explorer/"));
     const char *base = nullptr;
+    if (m_dialog) {
+        if (button == WindowDecorationInterface::ExtraA)
+            base = fileView->enDelete() ? (up ? "delete.png" : "delete_clk.png") : "delete_gry.png";
+        else if (button == WindowDecorationInterface::ExtraB)
+            base = fileView->enRename() ? (up ? "rename.png" : "rename_clk.png") : "rename_gry.png";
+        else
+            return QString();
+        return s + QLatin1String(base);
+    }
     switch (button) {
     case WindowDecorationInterface::ExtraA:
         base = fileView->enSearch() ? (up ? "search.png" : "search_clk.png") : "search_gry.png";
@@ -137,6 +222,17 @@ QString NMFileBrowser::GetButtonImageSrc(WindowDecorationInterface::Button butto
 
 void NMFileBrowser::ButtonClicked(WindowDecorationInterface::Button button)
 {
+    if (m_dialog) {
+        if (button == WindowDecorationInterface::ExtraA && fileView->enDelete()) {
+            if (askYesNo(this, QString::fromUtf8("\xe5\x88\xa0\xe9\x99\xa4"),
+                         QString::fromUtf8("\xe7\xa1\xae\xe5\xae\x9a\xe5\x88\xa0\xe9\x99\xa4?"))
+                == NMMessageBox::Yes)
+                QTimer::singleShot(0, fileView, &NMFileView::del);
+        } else if (button == WindowDecorationInterface::ExtraB && fileView->enRename()) {
+            fileView->rename();
+        }
+        return;
+    }
     switch (button) {
     case WindowDecorationInterface::ExtraA:
         if (fileView->enSearch())
@@ -278,7 +374,7 @@ void NMFileBrowser::resizeEvent(QResizeEvent *e)
 
 void NMFileBrowser::layoutClient()
 {
-    if (!fileView || !m_pTip)
+    if (!fileView || !m_pTip || m_dialog)
         return;
     const int w = client()->width(), h = client()->height();
     const bool scroll = m_pPathShift->width() != w - 30;

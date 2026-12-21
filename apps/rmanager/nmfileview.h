@@ -48,6 +48,9 @@ public:
     static QString storageRoot() { return QStringLiteral("/__storage__"); }
     bool atStorageRoot() const { return m_atRoot; }
 
+    // Open-dialog mode: a double click on a file chooses it (fileChosen) instead of launching it.
+    void setOpenMode(bool on) { m_openMode = on; }
+
     void setShowHidden(bool hidden) { m_showHidden = hidden; }
     void setShowSymlinks(bool symlinks) { m_showSymlinks = symlinks; }
     void setShowThumbnails(bool thumbnails) { m_showThumbnails = thumbnails; }
@@ -83,6 +86,7 @@ protected slots:
     void currentItemChanged();
 
 signals:
+    void fileChosen();
     void endPasting();
     void endDeleting();
     void dirChanged();
@@ -129,6 +133,7 @@ private:
     int m_pasteMode = 0;   // 0 none, 1 cut, 2 copy
     int m_selState = 3;    // 0 ".." selected, 1 at the root, 2 a file, 3 none
     bool m_atRoot = false;
+    bool m_openMode = false;
     int m_sortColumn = 0;
     bool m_sortAscending = true;
 };

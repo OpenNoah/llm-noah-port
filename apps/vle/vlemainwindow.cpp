@@ -6,6 +6,7 @@
 #include "nk2messagebox.h"
 #include "mytoolbar.h"
 #include "dialogs_pending.h"
+#include "nmfilebrowser.h"
 #include "vlecurvewnd.h"
 #include "vlecurvesetup.h"
 #include "vlevarbcurve.h"
@@ -373,10 +374,16 @@ void VLEMainWindow::procOpen()
     m_canvas->stop();
     if (saveCurrentFile()) {
         createDefautDir();
-        // 打开实验: libnmui's file browser is not ported yet; a host file dialog stands in.
-        QString path = QFileDialog::getOpenFileName(this, GB("\xb4\xf2\xbf\xaa\xca\xb5\xd1\xe9"),
-                                                    VLE_DEFAULT_DIR, QStringLiteral("*") + FILE_EXTENDED_NAME);
-        if (!path.isEmpty()) {
+        // 打开实验: the device's file browser (the port's NMFileBrowser in open mode)
+        NMFileBrowser fb(this, true);
+        fb.setClientSize(320, 214);
+        fb.moveTo(0, 0);
+        fb.setMultiSelection(false);
+        fb.changeCaption(GB("\xb4\xf2\xbf\xaa\xca\xb5\xd1\xe9"));
+        fb.setDir(VLE_DEFAULT_DIR);
+        fb.setNameFilter(QStringLiteral("*") + FILE_EXTENDED_NAME);
+        if (fb.exec() == QDialog::Accepted) {
+            const QString path = fb.selectedPath();
             m_path = path;
             openFromFile();
             addRecentItemToList(path, QString(), QString());

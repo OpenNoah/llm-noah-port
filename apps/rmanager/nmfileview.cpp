@@ -187,7 +187,8 @@ void NMFileView::generateDir(const QString &dir)
     sortItems(m_sortColumn, m_sortAscending);
     setSortIndicator(m_sortColumn, m_sortAscending);
     // The first entry is selected (the vendor selects firstChild() unconditionally).
-    if (count() > 0) {
+    // (The open dialog keeps nothing selected.)
+    if (count() > 0 && !m_openMode) {
         setCurrentRow(0);
         item(0)->setSelected(true);
     }
@@ -332,6 +333,10 @@ void NMFileView::itemDoubleClicked(QListWidgetItem *item)
     } else if (fi->isDir()) {
         setDir(fi->getFilePath());
     } else {
+        if (m_openMode) {
+            emit fileChosen();
+            return;
+        }
         if (Rm::launchFile(fi->getFilePath()) != -1)
             return;
         warnOk(this, tr("\xe6\x8f\x90\xe7\xa4\xba\xe4\xbf\xa1\xe6\x81\xaf"),   // 提示信息
