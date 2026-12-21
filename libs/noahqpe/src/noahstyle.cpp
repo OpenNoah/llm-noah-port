@@ -148,7 +148,14 @@ QSize ThemeStyle::sizeFromContents(ContentsType type, const QStyleOption *opt, c
     if (maxpmw)
         wd += maxpmw + 2;   // 4 narrower than Qt's own, measured against the device
     if (maxpmw < kCheckMarkWidth)
-        wd += kCheckMarkWidth - maxpmw + 6;   // measured against the device: the 20 px check column
+    {
+        // a menu with check marks reserves a 20 pixel check column (measured against the device)
+        bool anyCheck = false;
+        if (const QMenu *m = qobject_cast<const QMenu *>(w))
+            for (QAction *a : m->actions())
+                anyCheck = anyCheck || a->isCheckable();
+        wd += kCheckMarkWidth - maxpmw + (anyCheck ? 6 : 0);
+    }
     wd += kCheckMarkHMargin;
     wd += kRightBorder;
     return QSize(wd, h);
