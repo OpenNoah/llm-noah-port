@@ -1179,3 +1179,4 @@ mnt/ProgFS/QtPalmtop/pics/np1000/nk2pub/nk2tabright_gry.png
 mnt/ProgFS/QtPalmtop/pics/np1000/nk2pub/right.png
 mnt/ProgFS/QtPalmtop/pics/np1000/nk2pub/right_clk.png
 mnt/ProgFS/QtPalmtop/pics/np1000/nk2pub/right_gry.png
+mnt/ProgFS/QtPalmtop/pics/static/desktop/virtuallab_1.png

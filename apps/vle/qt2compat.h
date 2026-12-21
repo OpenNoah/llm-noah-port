@@ -35,6 +35,7 @@
 #include <QWidget>
 #include <QList>
 #include <QMenu>
+#include <QIcon>
 #include <QAction>
 
 #define QValueList QList
@@ -119,6 +120,18 @@ public:
         ids_.append(a);
         (void)index;
         return id;
+    }
+    int insertItem(const QIcon &icon, const QString &text, int id, int index = -1)
+    {
+        QAction *a = addAction(icon, text);
+        a->setData(id);
+        ids_.append(a);
+        (void)index;
+        return id;
+    }
+    void setItemChecked(int id, bool on)
+    {
+        for (QAction *a : ids_) if (a->data().toInt() == id) { a->setCheckable(true); a->setChecked(on); }
     }
     void setItemEnabled(int id, bool on)
     {

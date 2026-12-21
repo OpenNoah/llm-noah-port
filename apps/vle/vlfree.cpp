@@ -7,6 +7,7 @@
  */
 #include "qt2compat.h"
 #include <QDir>
+#include <QPixmap>
 #include "noahpaths.h"
 
 static QString homeSub(const QString &rel)
@@ -28,4 +29,14 @@ void createDefautDir()
     QDir().mkpath(VLE_DEFAULT_DIR);
     QDir().mkpath(VLE_TEMP_DIR);
     QDir().mkpath(CONFIG_PATH);
+}
+
+// The lab's pictures: a name is a file path, else PICS_PATH/<name>.png (the vendor's
+// vleLoadPixmap).
+QPixmap vleLoadPixmap(const QString &name)
+{
+    QPixmap pm(name);
+    if (pm.isNull())
+        pm.load(PICS_PATH + name + QStringLiteral(".png"));
+    return pm;
 }

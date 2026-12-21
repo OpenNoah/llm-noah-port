@@ -16,6 +16,9 @@ add_library(vlecore STATIC
     nk2mp3.cpp nk2mp3.h
     nk2messagebox.cpp nk2messagebox.h
     vlfile.cpp vlfree.cpp vlstorage.cpp vlstorage.h
+    nk2skinbutton.cpp nk2skinbutton.h mytoolbar.cpp mytoolbar.h
+    nk2dialog.cpp nk2dialog.h vletoolbox.cpp vletoolbox.h
+    vlemainwindow.cpp vlemainwindow.h
     dialogs_pending.h qt2compat.h
 )
 target_include_directories(vlecore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/compat")
@@ -25,3 +28,7 @@ target_compile_options(vlecore PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-w>)
 # vle_probe: development tool (opens a .vle experiment, solves, writes a PNG).
 add_executable(vle_probe tools/vle_probe.cpp)
 target_link_libraries(vle_probe PRIVATE vlecore)
+
+add_executable(VLE main.cpp)
+target_link_libraries(VLE PRIVATE vlecore)
+install(TARGETS VLE RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
