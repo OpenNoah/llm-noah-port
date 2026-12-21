@@ -125,10 +125,10 @@ void vleYiBiaoPan::choiceType()
     default:
         return;
     }
-    m_pic0 = new vleTabLabel(m_pm0.width(), m_pm1.height(), 0, this);
+    m_pic0 = new vleTabLabel(m_pm0.width(), m_pm1.height(), 0, client());
     m_pic0->setPixmap(m_pm0);
     m_pic0->move((clientWidth() / 2 - m_pm0.width()) / 2, 30);
-    m_pic1 = new vleTabLabel(m_pm1.width(), m_pm1.height(), 1, this);
+    m_pic1 = new vleTabLabel(m_pm1.width(), m_pm1.height(), 1, client());
     m_pic1->setPixmap(m_pm1);
     m_pic1->move(clientWidth() / 2 + (clientWidth() / 2 - m_pm1.width()) / 2, 30);
     m_fwd = new QRadioButton(tr("\xbd\xd3\xcf\xdf\xd6\xf9\xd5\xfd\xcf\xf2"), client());   /* 接线柱正向 */
@@ -147,7 +147,7 @@ void vleYiBiaoPan::choiceType()
     connect(m_cancel, SIGNAL(clicked ()), this, SLOT(reject()));
     connect(m_pic0, SIGNAL(labelPlace (int)), this, SLOT(choiceRadio(int)));
     connect(m_pic1, SIGNAL(labelPlace (int)), this, SLOT(choiceRadio(int)));
-    connect(&m_group, SIGNAL(released (int)), this, SLOT(choiceRadio(int)));
+    connect(&m_group, SIGNAL(idReleased(int)), this, SLOT(choiceRadio(int)));
     QAccel* a = new QAccel(this);
     a->connectItem(a->insertItem(Qt::Key_Enter), this, SLOT(clieckOk()));
     a->connectItem(a->insertItem(Qt::Key_Escape), this, SLOT(reject()));

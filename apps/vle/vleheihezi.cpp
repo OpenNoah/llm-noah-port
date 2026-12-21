@@ -42,7 +42,7 @@ vleHeiHeZi::vleHeiHeZi(QWidget* parent, const char* name)
     m_fontW = YI_FONT_WIDTH;
     m_colorLabel = new QLabel(tr("\xd1\xd5\xc9\xab:"), client());      /* 颜色: */
     m_colorLabel->setGeometry(10, 15, m_fontW * 3, m_fontH);
-    m_color = new vlColorLabel(QColor((QRgb)HHZ(just_obj_no)[5]), this);
+    m_color = new vlColorLabel(QColor((QRgb)HHZ(just_obj_no)[5]), client());
     m_color->setGeometry(m_colorLabel->x() + m_colorLabel->width(), 15,
                          m_fontW * 3, m_fontH + 4);
     int y = m_fontH + 30;

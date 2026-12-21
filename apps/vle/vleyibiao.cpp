@@ -121,9 +121,9 @@ void vleYiBiao::createAttr()
         m_group.insert(m_radio[0]);
         m_group.insert(m_radio[1]);
         m_group.insert(m_radio[2]);
-        connect(&m_group, SIGNAL(clicked (int)), this, SLOT(radioChoice(int)));
+        connect(&m_group, SIGNAL(idClicked(int)), this, SLOT(radioChoice(int)));
     } else {
-        connect(&m_group, SIGNAL(clicked (int)), this, SLOT(radioChoice(int)));
+        connect(&m_group, SIGNAL(idClicked(int)), this, SLOT(radioChoice(int)));
     }
 }
 

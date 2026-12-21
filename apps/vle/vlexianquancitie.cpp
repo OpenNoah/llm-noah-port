@@ -113,7 +113,7 @@ vleXianQuanCiTie::vleXianQuanCiTie(QWidget* parent, const char* name)
     int dy;
     m_turnsLabel = new QLabel(tr("\xcf\xdf\xc8\xa6\xd4\xd1\xca\xfd:"), client());  /* 线圈匝数: */
     m_turnsLabel->setGeometry(10, y, m_fontW * 3, m_fontH);
-    m_turns = new Qt2Slider(0, 11, 1, m_xq, Qt::Horizontal, this);
+    m_turns = new Qt2Slider(0, 11, 1, m_xq, Qt::Horizontal, client());
     m_turns->setGeometry(m_turnsLabel->x() + m_turnsLabel->width() + 4, y, m_fontW * 4, m_fontH + m_fontH / 2);
     m_turns->setTickmarks(Qt2Slider::Below);
     connect(m_turns, SIGNAL(valueChanged(int)), this, SLOT(newValueXianQuan(int)));
@@ -137,10 +137,10 @@ vleXianQuanCiTie::vleXianQuanCiTie(QWidget* parent, const char* name)
         m_xqGroup.setButton(1);
     dy = m_fontH + 5;
     y += dy;
-    m_xqPic0 = new vleTabLabel(pm[0].width(), pm[0].height(), 0, this);
+    m_xqPic0 = new vleTabLabel(pm[0].width(), pm[0].height(), 0, client());
     m_xqPic0->setPixmap(pm[0]);
     m_xqPic0->move(m_xq0->x(), y);
-    m_xqPic1 = new vleTabLabel(pm[1].width(), pm[1].height(), 1, this);
+    m_xqPic1 = new vleTabLabel(pm[1].width(), pm[1].height(), 1, client());
     m_xqPic1->setPixmap(pm[1]);
     m_xqPic1->move(m_xq1->x(), y);
     connect(m_xqPic0, SIGNAL(labelPlace (int)), this, SLOT(choiceRadioXQ(int)));
@@ -154,7 +154,7 @@ vleXianQuanCiTie::vleXianQuanCiTie(QWidget* parent, const char* name)
     int x = m_ctBox->x() + 5;
     m_strLabel = new QLabel(tr("\xb4\xc5\xd0\xd4\xc7\xbf\xc8\xf5:"), client());   /* 磁性强弱: */
     m_strLabel->setGeometry(x, 15, m_fontW * 3, m_fontH);
-    m_strength = new Qt2Slider(0, 11, 1, m_ct, Qt::Horizontal, this);
+    m_strength = new Qt2Slider(0, 11, 1, m_ct, Qt::Horizontal, client());
     m_strength->setGeometry(m_strLabel->x() + m_strLabel->width(), 15, m_fontW * 3, m_fontH + m_fontH / 2);
     m_strength->setTickmarks(Qt2Slider::Below);
     connect(m_strength, SIGNAL(valueChanged(int)), this, SLOT(newValueCiTie(int)));
@@ -177,10 +177,10 @@ vleXianQuanCiTie::vleXianQuanCiTie(QWidget* parent, const char* name)
         m_ctGroup.setButton(1);
     dy = m_fontH + 5;
     y += dy;
-    m_ctPic0 = new vleTabLabel(pm[2].width(), pm[2].height(), 0, this);
+    m_ctPic0 = new vleTabLabel(pm[2].width(), pm[2].height(), 0, client());
     m_ctPic0->setPixmap(pm[2]);
     m_ctPic0->move(m_ct0->x(), y);
-    m_ctPic1 = new vleTabLabel(pm[3].width(), pm[3].height(), 1, this);
+    m_ctPic1 = new vleTabLabel(pm[3].width(), pm[3].height(), 1, client());
     m_ctPic1->setPixmap(pm[3]);
     m_ctPic1->move(m_ct1->x(), y);
     connect(m_ctPic0, SIGNAL(labelPlace (int)), this, SLOT(choiceRadioCT(int)));

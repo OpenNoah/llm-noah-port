@@ -84,7 +84,7 @@ vleFaDianJi::vleFaDianJi(FADIANJI_TYPE type, QWidget* parent, const char* name)
 
     m_qiangDuLabel = new QLabel(tr("\xb4\xc5\xb8\xd0\xd3\xa6\xc7\xbf\xb6\xc8:"), client());  /* 磁感应强度: */
     m_qiangDuLabel->setGeometry(10, 25, m_fontW * 4, m_fontH);
-    m_qiangDuSlider = new Qt2Slider(0, 10, 1, m_qiangDu, Qt::Horizontal, this);
+    m_qiangDuSlider = new Qt2Slider(0, 10, 1, m_qiangDu, Qt::Horizontal, client());
     m_qiangDuSlider->setGeometry(140, 25, m_fontW * 7, m_fontH + m_fontH / 2);
     m_qiangDuSlider->setTickmarks(Qt2Slider::Below);
     connect(m_qiangDuSlider, SIGNAL(valueChanged(int)), this, SLOT(newValueQiangDu(int)));
@@ -99,7 +99,7 @@ vleFaDianJi::vleFaDianJi(FADIANJI_TYPE type, QWidget* parent, const char* name)
     m_suLvLabel = new QLabel(tr("\xcf\xdf\xc8\xa6\xb5\xc4\xd7\xaa\xb6\xaf\xba\xcd\xcb\xd9\xc2\xca:"), client());
                                                           /* 线圈的转动和速率: */
     m_suLvLabel->setGeometry(10, y, m_fontW * 5, m_fontH);
-    m_suLvSlider = new Qt2Slider(0, 21, 1, m_suLv, Qt::Horizontal, this);
+    m_suLvSlider = new Qt2Slider(0, 21, 1, m_suLv, Qt::Horizontal, client());
     m_suLvSlider->setGeometry(140, y, m_fontW * 7, m_fontH + m_fontH / 2);
     m_suLvSlider->setTickmarks(Qt2Slider::Below);
     connect(m_suLvSlider, SIGNAL(valueChanged(int)), this, SLOT(newValueSuLv(int)));

@@ -35,6 +35,9 @@ target_compile_options(vlecore PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-w>)
 add_executable(vle_probe tools/vle_probe.cpp)
 target_link_libraries(vle_probe PRIVATE vlecore)
 
+add_executable(vle_dialogs tools/vle_dialogs.cpp)
+target_link_libraries(vle_dialogs PRIVATE vlecore)
+
 add_executable(VLE main.cpp)
 target_link_libraries(VLE PRIVATE vlecore)
 install(TARGETS VLE RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
