@@ -55,7 +55,7 @@ private slots:
 
     void view_storageRoot();
     void view_listing();
-    void view_navigationStaysUnderHome();
+    void view_navigationStaysOnTheDisk();
     void view_sortBySize();
     void view_refreshOnChange();
     void view_deleteDirectory();
@@ -161,24 +161,22 @@ void TestRmanager::view_listing()
     QVERIFY(v.enNewFolder());
 }
 
-void TestRmanager::view_navigationStaysUnderHome()
+void TestRmanager::view_navigationStaysOnTheDisk()
 {
+    // The local disk is / on Linux (the home directory elsewhere).
+    const QString disk = NMFileView::diskRoot();
     NMFileView v(home() + QStringLiteral("/alpha/inner"));
     QCOMPARE(v.cd(), home() + QStringLiteral("/alpha/inner"));
     v.parentDir();
     QCOMPARE(v.cd(), home() + QStringLiteral("/alpha"));
     v.parentDir();
     QCOMPARE(v.cd(), home());
-    v.parentDir();   // above $HOME: the storage root
+    v.generateDir(disk);
+    QCOMPARE(v.cd(), disk);
+    v.parentDir();   // above the disk: the storage root
     QVERIFY(v.atStorageRoot());
     v.parentDir();   // nothing above the root
     QVERIFY(v.atStorageRoot());
-    v.generateDir(QStringLiteral("/"));
-    QVERIFY(v.atStorageRoot());
-    // A directory outside $HOME shows $HOME.
-    QTemporaryDir other;
-    v.generateDir(other.path());
-    QCOMPARE(v.cd(), home());
     // A missing directory changes nothing.
     v.generateDir(home() + QStringLiteral("/alpha"));
     v.generateDir(home() + QStringLiteral("/nope"));

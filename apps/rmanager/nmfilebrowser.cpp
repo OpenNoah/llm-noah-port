@@ -234,7 +234,7 @@ void NMFileBrowser::movingPath()
 void NMFileBrowser::updateDirMenu()
 {
     const QString cd = fileView->cd();
-    const QString home = QDir::homePath();
+    const QString home = NMFileView::diskRoot();
     QString text;
     QString iconName;
     if (fileView->atStorageRoot()) {
@@ -244,7 +244,7 @@ void NMFileBrowser::updateDirMenu()
         text = tr("local:");
         iconName = QStringLiteral("LOCAL");
     } else if (cd.startsWith(home)) {
-        text = tr("local:") + cd.mid(home.length());
+        text = tr("local:") + (home == QLatin1String("/") ? QLatin1String("/") + cd.mid(1) : cd.mid(home.length()));
         iconName = QStringLiteral("LOCAL");
     } else {
         text = cd;

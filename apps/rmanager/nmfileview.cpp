@@ -77,18 +77,34 @@ void NMFileView::setDir(const QString &dir)
     generateDir(dir);
 }
 
+QString NMFileView::diskRoot()
+{
+#ifdef Q_OS_LINUX
+    return QStringLiteral("/");
+#else
+    return QDir(QDir::homePath()).canonicalPath();
+#endif
+}
+
 void NMFileView::generateDir(const QString &dir)
 {
     // The port's tree: the storage root, then $HOME and below. A directory above $HOME
     // (".." from $HOME) is the storage root; one elsewhere is $HOME.
-    const QString home = QDir(QDir::homePath()).canonicalPath();
+    const QString home = diskRoot();
     QString target = dir;
+    // ".." from the disk's top is the storage root; nothing is above the storage root.
+    if (dir == m_currentDir + QStringLiteral("/..")) {
+        if (m_atRoot)
+            return;
+        if (QDir(m_currentDir).canonicalPath() == home)
+            target = storageRoot();
+    }
     if (target != storageRoot()) {
         const QString canon = QDir(dir).canonicalPath();
         if (canon.isEmpty())
             return;   // the vendor: no such directory, nothing changes
         const QString canonSlash = canon.endsWith(QLatin1Char('/')) ? canon : canon + QLatin1Char('/');
-        if (canon == home || canon.startsWith(home + QLatin1Char('/')))
+        if (home == QLatin1String("/") || canon == home || canon.startsWith(home + QLatin1Char('/')))
             target = canon;
         else if (home.startsWith(canonSlash))
             target = storageRoot();
@@ -296,7 +312,7 @@ void NMFileView::itemClicked(QListWidgetItem *item)
     auto *fi = static_cast<NMFileItem *>(item);
     // The disk row and ".." navigate immediately (the vendor did so for the storage roots).
     if (fi->isDisk()) {
-        setDir(QDir::homePath());
+        setDir(diskRoot());
         return;
     }
     if (fi->isDir() && item->text() == QStringLiteral("..")) {
@@ -312,7 +328,7 @@ void NMFileView::itemDoubleClicked(QListWidgetItem *item)
         return;
     auto *fi = static_cast<NMFileItem *>(item);
     if (fi->isDisk()) {
-        setDir(QDir::homePath());
+        setDir(diskRoot());
     } else if (fi->isDir()) {
         setDir(fi->getFilePath());
     } else {
@@ -532,7 +548,7 @@ void NMFileView::search()
         connect(m_pSearch, &NMFileSearch::fileChanged, this, &NMFileView::treatFileChanged);
     }
     // At the storage root the vendor searched both disks; the port's one disk is $HOME.
-    m_pSearch->setSearchDir(m_atRoot ? QDir::homePath() : m_currentDir);
+    m_pSearch->setSearchDir(m_atRoot ? diskRoot() : m_currentDir);
     m_pSearch->showQpeMaximized();    // vendor: showMaximized()
 }
 

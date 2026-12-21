@@ -43,6 +43,8 @@ public:
     void sortByColumn(int column);
 
     // The vendor's storage root: the list of disks (here: the single local disk, $HOME).
+    // The local disk (本地磁盘): / on Linux, the home directory elsewhere.
+    static QString diskRoot();
     static QString storageRoot() { return QStringLiteral("/__storage__"); }
     bool atStorageRoot() const { return m_atRoot; }
 

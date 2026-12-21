@@ -165,9 +165,9 @@ the root view (我的磁盘, the 本地磁盘 row with total/available size, the
 directory view match. The logic follows the reverse-engineered `NMFileView` /
 `NMFileBrowser`; the deviations are:
 
-- The storage root (the vendor's `/mnt`) lists one disk, 本地磁盘, which is `$HOME` (the
-  vendor's `/mnt/UsrDisk`); there is no SD card (`/mnt/mmc`). Paths outside `$HOME` show
-  `$HOME`; ".." from `$HOME` goes to the root; searching at the root searches `$HOME`.
+- The storage root (the vendor's `/mnt`) lists one disk, 本地磁盘, which is `/` on Linux (the
+  vendor's `/mnt/UsrDisk`; elsewhere the home directory); there is no SD card (`/mnt/mmc`). ".." from the disk's top goes to
+  the root; searching at the root searches the disk.
 - File operations use QFile/QDir instead of the vendor's `/bin/rm -rf`, `/bin/cp -fpR` and
   `/bin/mv -f` (same results, including replacing and moving across file systems); ".."
   is never removed. Searching walks the tree instead of running `find -name "*key*"`, with
