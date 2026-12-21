@@ -4,7 +4,8 @@ Qt 6 ports of the applications of the NP1501 (a Chinese e-book reader that ran Q
 on Qt/Embedded 2.3), built from the reverse-engineered NP1501 sources and checked
 against the real device.
 
-The apps are **SciCal**, the calculator, and **rmanager** (资源管理), the file manager.
+The apps are **SciCal**, the calculator, **rmanager** (资源管理), the file manager, and **VLE**
+(电学实验室), the electricity lab (work in progress, see "VLE" below).
 The repository is laid out so that later ports can reuse everything: the libraries in
 `libs/` and the scripts that import the vendor firmware's files into `assets/`.
 
@@ -12,6 +13,7 @@ The repository is laid out so that later ports can reuse everything: the librari
 apps/scical        the calculator (simple and scientific pages)
   core/            the vendor's calculator logic, verbatim (libscical.so)
 apps/rmanager      the resource (file) manager
+apps/vle           the electricity lab: circuit editor and simulator
 libs/sciparser     the vendor's expression parser, verbatim
 libs/madplayer     MP3 key-click sounds on QtMultimedia
 libs/noahqpe       the Qt/Embedded 2.3 + Qtopia pieces the apps need, as Qt 6
@@ -177,3 +179,21 @@ directory view match. The logic follows the reverse-engineered `NMFileView` /
   handlers (`_tnm_p`, `ipk`, `unipk`) are not ported.
 - The dialogs' line edits get a white field with a thin border (on the device they sit on
   the background picture without a frame).
+
+### VLE
+
+The editor (`build/apps/vle/VLE [file.vle]`) with the simulator, checked against the vendor
+app in the VM: the editor window, the title-bar menus, the parts box and its popups, and
+the attribute dialogs (resistor, cell, lamp, meters, fuse, relay, coil and magnet, motor,
+black box, password), the program and variable editors, the curve windows and the note
+editor. A circuit file (`.vle`) opens, solves and draws the same as the vendor's
+(`vle_probe file.vle out.png`). Not ported yet: the welcome window, the `.nwf` Flash help,
+the loop-mounted courseware, the instructions window, and the device's file browser for
+open and save (a host file dialog stands in).
+
+- Records of the simulator keep the device's layout (32-bit words); strings in them are
+  4-byte handles into a pool (`str32.h`).
+- Experiments are kept in `$HOME/学习/理化实验室/电学实验室/`; settings in
+  `NOAH_SETTINGS_DIR/VLE/`.
+- `vle_dialogs outdir` shows every attribute dialog on empty data and writes PNGs;
+  `tst_vle` is the smoke test.

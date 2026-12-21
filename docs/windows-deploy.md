@@ -13,7 +13,7 @@ The apps find their files relative to the executable (`Noah::qpeDir()`, `fontDir
 ```
 <package>\
   bin\
-    SciCal.exe, rmanager.exe
+    SciCal.exe, rmanager.exe, VLE.exe
     Qt and FFmpeg DLLs (windeployqt), vc_redist.x64.exe
     noah.env                      settings, see below
   share\noah\
@@ -85,3 +85,6 @@ Recent additions:
 - Opening a file from rmanager uses the vendor association table
   (`QtPalmtop\apps\resourcemanager.app`) and starts the associated port by name; types
   without a ported application report "此文件在此不能打开!".
+- VLE keeps experiments in `%USERPROFILE%\学习\理化实验室\电学实验室\` (created on start) and its
+  settings in `<settings>\VLE\`. It needs `QtPalmtop\pics\np1000\VLE` and `...\nk2pub` from
+  `assets/` (the `scripts/assets.txt` manifest lists them).
