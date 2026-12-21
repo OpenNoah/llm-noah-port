@@ -319,6 +319,7 @@ public:
 public slots:
     void newProject();        /* @0x5268b0 (436 B) — the 8fC+8fk REAL (the full machine — the tail filled 8fk, the +612 miss fixed) */
     void procLongPress();     /* @0x547680 (884 B) — the 8fp REAL (the long-press menu — the 9-case jump table + the negative-ID quirk documented) */
+    void startLongPress(QMouseEvent* e);   /* left press: the 300 ms timer; right click: the menu at once */
     void procObjectAttribute();/* @0x528188 (2816 B) — the attribute dialog for adjust_key (notes 16 §74) */
     void redraw();            /* @0x525e14 (208 B) — the 8fl REAL (fill + VLEDraw::redraw + repaint) */
     void doing();             /* @0x527DE4 (932 B) — the solve run (IDENTICAL) */

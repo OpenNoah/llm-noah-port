@@ -3097,6 +3097,18 @@ void VLECanvasView::update_v()
 
 #undef UV_D
 
+/* The device's long press opens the object menu after 300 ms; a right click opens the same
+ * menu at once (the host has a right button). */
+void VLECanvasView::startLongPress(QMouseEvent* e)
+{
+    if (e->button() == Qt::RightButton) {
+        m_ptr204->stop();
+        procLongPress();
+    } else {
+        m_ptr204->start(300);
+    }
+}
+
 void VLECanvasView::mousePressEvent(QMouseEvent* e)
 {
     /* @0x554740 (624 B — DECODED REAL 8gA: THE PRESS HUB. THE MACHINE:
@@ -3162,7 +3174,7 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
             just_obj_no = hh;
             m_icoords576[4] = m_icoords576[2];   /* +592 */
             m_icoords576[5] = m_icoords576[3];   /* +596 */
-            m_ptr204->start(300);
+            startLongPress(e);
         }
         return;
     }
@@ -3187,11 +3199,13 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
         return;
     m_icoords576[4] = m_icoords576[2];  /* +592 */
     m_icoords576[5] = m_icoords576[3];  /* +596 */
-    m_ptr204->start(300);
+    startLongPress(e);
 }
 
 void VLECanvasView::mouseReleaseEvent(QMouseEvent* e)
 {
+    if (e && e->button() == Qt::RightButton)
+        return;   // the right click's menu was handled on the press
     /* @0x554488 (696 B — DECODED REAL 8gB: THE RELEASE HUB. THE MACHINE:
      * 1. QWidget::mouseReleaseEvent(e) FIRST (even when e == 0 — then
      *    the beqz @0x5544bc → epilogue; the timer stop is AFTER the
