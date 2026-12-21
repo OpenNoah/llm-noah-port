@@ -97,6 +97,9 @@ bool applyTheme(QApplication *app, const QString &nameIn)
         "  margin-top: 2px; min-height: 11px; }"
         "QTabBar::tab:selected { border-image: %8 4 4 4 4 stretch stretch; margin-top: 0px; margin-bottom: -2px; }"
         "QLineEdit { border: 2px solid %9; padding: 0px; }"
+        "QHeaderView::section { background: #d9dce0; border: none; border-right: 2px solid %9;"
+        "  padding-left: 3px; height: 21px; }"
+        "QTreeView::item { height: 18px; padding-left: 2px; padding-top: 1px; }"
         "QCheckBox::indicator { width: 13px; height: 14px; image: %10; }"
         "QCheckBox::indicator:checked { image: %11; }")
         .arg(pic("vscrollgroove"), pic("vscrollbutton_border"), pic("vscrollbuttondown_border"),

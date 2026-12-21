@@ -25,6 +25,7 @@ add_library(vlecore STATIC
     vlecellset.cpp vleoutwin.cpp vleyibiao.cpp vleyibiaopan.cpp vlebulbchoice.cpp vlebaoxiansi.cpp
     vlejidianqi.cpp vlexianquancitie.cpp vleqiegecilixian.cpp vlefadianji.cpp vleheihezi.cpp
     vleinputpassword.cpp vlcolorlabel.cpp vlcolordialog.cpp colorpanelbutton.cpp
+    vleprogramwnd.cpp vlevariantwnd.cpp vlevarianteditwnd.cpp
     dialogs_pending.h qt2compat.h
 )
 target_include_directories(vlecore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/compat")

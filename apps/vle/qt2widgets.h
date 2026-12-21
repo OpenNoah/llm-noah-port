@@ -167,4 +167,124 @@ public:
     }
 };
 
+#include <QPlainTextEdit>
+#include <QTextBlock>
+
+// QMultiLineEdit over QPlainTextEdit: lines of text with the Qt 2 calls.
+class QMultiLineEdit : public QPlainTextEdit
+{
+public:
+    enum WrapMode { NoWrap = 0, WidgetWidth = 1, FixedPixelWidth = 2, FixedColumnWidth = 3 };
+    enum WrapPolicy { AtWhiteSpace = 0, Anywhere = 1, AtWordBoundary = 2 };
+    explicit QMultiLineEdit(QWidget *parent = nullptr, const char * = nullptr) : QPlainTextEdit(parent) {}
+    void setWordWrap(WrapMode m) { setLineWrapMode(m == NoWrap ? NoWrap_ : WidgetWidth_); }
+    void setWrapPolicy(WrapPolicy p)
+    {
+        setWordWrapMode(p == Anywhere ? QTextOption::WrapAnywhere : QTextOption::WordWrap);
+    }
+    int numLines() const { return blockCount(); }
+    QString textLine(int i) const { return document()->findBlockByNumber(i).text(); }
+    void insert(const QString &s) { insertPlainText(s); }
+    // inserts a line before line 'line' (-1: after the last)
+    void insertLine(const QString &s, int line = -1)
+    {
+        if (line < 0 || line >= blockCount()) {
+            QTextCursor c(document());
+            c.movePosition(QTextCursor::End);
+            if (!document()->isEmpty())
+                c.insertBlock();
+            c.insertText(s);
+        } else {
+            QTextCursor c(document()->findBlockByNumber(line));
+            c.insertText(s);
+            c.insertBlock();
+        }
+    }
+
+private:
+    static const QPlainTextEdit::LineWrapMode NoWrap_ = QPlainTextEdit::NoWrap;
+    static const QPlainTextEdit::LineWrapMode WidgetWidth_ = QPlainTextEdit::WidgetWidth;
+};
+
+#include <QTreeWidget>
+#include <QScrollBar>
+
+class QListView;
+class QListViewItem;
+
+// QListViewItem over QTreeWidgetItem.
+class QListViewItem : public QTreeWidgetItem
+{
+public:
+    QListViewItem(QListView *parent, QListViewItem *after = nullptr);
+    QListViewItem *nextSibling() const
+    {
+        QTreeWidget *t = treeWidget();
+        if (!t) return nullptr;
+        const int i = t->indexOfTopLevelItem(const_cast<QListViewItem *>(this));
+        return static_cast<QListViewItem *>(t->topLevelItem(i + 1));
+    }
+    void setText(int col, const QString &s) { QTreeWidgetItem::setText(col, s); }
+    QString text(int col) const { return QTreeWidgetItem::text(col); }
+};
+
+// The header calls the list makes.
+class Qt2ListHeader
+{
+public:
+    explicit Qt2ListHeader(QTreeWidget *t) : m_t(t) {}
+    void setMovingEnabled(bool on) { m_t->header()->setSectionsMovable(on); }
+    void setResizeEnabled(bool on)
+    {
+        m_t->header()->setSectionResizeMode(on ? QHeaderView::Interactive : QHeaderView::Fixed);
+    }
+    void setClickEnabled(bool on) { m_t->header()->setSectionsClickable(on); }
+private:
+    QTreeWidget *m_t;
+};
+
+// QListView over QTreeWidget: top-level rows only, with the Qt 2 calls.
+class QListView : public QTreeWidget
+{
+public:
+    explicit QListView(QWidget *parent = nullptr, const char * = nullptr)
+        : QTreeWidget(parent), m_hdr(this)
+    {
+        setRootIsDecorated(false);
+        setUniformRowHeights(true);
+        setColumnCount(0);
+    }
+    int addColumn(const QString &label, int width = -1)
+    {
+        const int c = columnCount();
+        setColumnCount(c + 1);
+        QTreeWidgetItem *h = headerItem();
+        h->setText(c, label);
+        if (width >= 0)
+            setColumnWidth(c, width);
+        return c;
+    }
+    Qt2ListHeader *header() { return &m_hdr; }
+    QListViewItem *firstChild() const { return static_cast<QListViewItem *>(topLevelItem(0)); }
+    QListViewItem *currentItem() const { return static_cast<QListViewItem *>(QTreeWidget::currentItem()); }
+    void setCurrentItem(QListViewItem *i) { QTreeWidget::setCurrentItem(i); }
+    void setSorting(int, bool = true) { setSortingEnabled(false); }
+    void setAllColumnsShowFocus(bool) {}
+    void setHScrollBarMode(int) { setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); }
+
+private:
+    Qt2ListHeader m_hdr;
+};
+
+inline QListViewItem::QListViewItem(QListView *parent, QListViewItem *after)
+    : QTreeWidgetItem(static_cast<QTreeWidget *>(nullptr))
+{
+    if (after) {
+        const int i = parent->indexOfTopLevelItem(after);
+        parent->insertTopLevelItem(i + 1, this);
+    } else {
+        parent->addTopLevelItem(this);
+    }
+}
+
 #endif

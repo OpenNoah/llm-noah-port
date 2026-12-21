@@ -20,6 +20,9 @@
 #include "vlefadianji.h"
 #include "vleheihezi.h"
 #include "vleinputpassword.h"
+#include "vleprogramwnd.h"
+#include "vlevariantwnd.h"
+#include "vlevarianteditwnd.h"
 
 
 #define VLE_PENDING_DIALOG(NAME) \
@@ -29,5 +32,4 @@
         int getType() { return 0; } \
         void createData() {} void saveData() {} };
 class vleNoteEdit : public QDialog { public: vleNoteEdit(QWidget *p = nullptr, const char * = nullptr) : QDialog(p) {} int exec() override { return 0; } void createData() {} void saveData() {} };
-class VLEProgramWnd { public: static int error(int, int, QWidget *) { return 0; } static int edit(int, QWidget *) { return 0; } };
 #endif

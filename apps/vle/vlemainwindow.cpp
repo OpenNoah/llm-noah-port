@@ -122,7 +122,8 @@ void VLEMainWindow::procProgramEditor()
 
 void VLEMainWindow::procVariableEditor()
 {
-    qWarning("VLE: the variable editor is not ported yet");
+    if (VLEVariantWnd::show(this))
+        m_canvas->m_bgFlag = 1;
 }
 
 void VLEMainWindow::procRepair() { m_canvas->repairObject(); }
