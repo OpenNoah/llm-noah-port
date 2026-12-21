@@ -84,7 +84,8 @@ void vleBulbChoice::drawPic()
     QPixmap pm(size());
     pm.fill(palette().window().color());
     QPainter p(&pm);
-    QFont f(QString("noah"), 12, 50, false);
+    QFont f(font());   // the application font (the device's "noah")
+    f.setPointSize(12);
     p.setFont(f);
     p.drawText(9, 16, tr("\xca\xb5\xd1\xe9\xca\xd2\xb3\xa3\xd3\xc3\xb5\xc6\xc5\xdd"));   /* 实验室常用灯泡 */
     p.drawText(169, 16, tr("\xd5\xd5\xc3\xf7\xb3\xa3\xd3\xc3\xb5\xc6\xc5\xdd"));       /* 照明常用灯泡 */

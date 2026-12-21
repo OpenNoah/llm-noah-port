@@ -7,6 +7,7 @@
 #include "vlallbl.h"       /* myallbl */
 #include "nk2messagebox.h"
 #include "mytoolbar.h"     /* YI_FONT_HEIGHT */
+#include <QTimer>
 #include <qgroupbox.h>
 #include <qmultilineedit.h>
 #include <qcombobox.h>
@@ -125,6 +126,7 @@ vleNoteEdit::vleNoteEdit(QWidget* parent, const char* name)
     m_cancel->setGeometry(160, m_ok->y(), 50, 24);
     connect(m_cancel, SIGNAL(clicked ()), this, SLOT(reject ()));
     m_edit->setFocus();
+    QTimer::singleShot(0, m_edit, SLOT(setFocus()));   // (Qt 6 only grants focus once the dialog is shown)
     createData();
 }
 

@@ -101,10 +101,13 @@ bool applyTheme(QApplication *app, const QString &nameIn)
         "  padding-left: 3px; height: 21px; }"
         "QTreeView::item { height: 18px; padding-left: 2px; padding-top: 1px; }"
         "QCheckBox::indicator { width: 13px; height: 14px; image: %10; }"
-        "QCheckBox::indicator:checked { image: %11; }")
+        "QCheckBox::indicator:checked { image: %11; }"
+        "QRadioButton { spacing: 7px; }"
+        "QRadioButton::indicator { width: 13px; height: 13px; image: %12; }"
+        "QRadioButton::indicator:checked { image: %13; }")
         .arg(pic("vscrollgroove"), pic("vscrollbutton_border"), pic("vscrollbuttondown_border"),
              pic("scrollbutton_border"), pic("arrowup"), pic("arrowdown"), pic("tab"), pic("tabdown"),
-             c.selectBackground.name(), pic("checkbox"), pic("checkboxdown"));
+             c.selectBackground.name(), pic("checkbox"), pic("checkboxdown"), pic("radio"), pic("radiodown"));
     app->setStyleSheet(app->styleSheet() + css);
     return true;
 }
