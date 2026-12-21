@@ -7,6 +7,7 @@
 #define VLE_DIALOGS_PENDING_H
 #include "qt2compat.h"
 #include <QDialog>
+#include "vledianzu.h"
 
 enum YIBIAO_TYPE {
     YB_ANPEIBIAO = 0,           /* 安培表, 06_3adlb */
@@ -20,12 +21,6 @@ enum YIBIAO_TYPE {
 enum FADIANJI_TYPE {
     JIAOLIU_FADIANJI = 0,   /* 交流 (AC) */
     ZHILIU_FADIANJI = 1     /* 直流 (DC) */
-};
-enum DIANZU_TYPE {
-    DZ_PUTONG = 0,      /* 普通电阻 */
-    DZ_HUADONG,         /* 滑动变阻器 */
-    DZ_SI,              /* 电阻丝 */
-    DZ_XIANG            /* 变阻箱 */
 };
 enum CELLTYPE {
     CELL_GAN_1V5 = 0,       /* 1.5V 干电池 */
@@ -58,7 +53,6 @@ class vleHeiHeZi : public QDialog { public: vleHeiHeZi(QWidget *p = nullptr, con
 class vleYiBiaoPan : public QDialog { public: vleYiBiaoPan(YIBIAO_TYPE, QWidget *p = nullptr, const char * = nullptr) : QDialog(p) {} int exec() override { return 0; } int getType() { return 0; } };
 class vleBulbChoice : public QDialog { public: vleBulbChoice(QWidget *p = nullptr, const char * = nullptr) : QDialog(p) {} int exec() override { return 0; } };
 class vleCellSet : public QDialog { public: vleCellSet(CELLTYPE, QWidget *p = nullptr, const char * = nullptr) : QDialog(p) {} int exec() override { return 0; } };
-class vleDianZu : public QDialog { public: vleDianZu(DIANZU_TYPE, QWidget *p = nullptr, const char * = nullptr, unsigned = 0) : QDialog(p) {} int exec() override { return 0; } };
 class vleYiBiao : public QDialog { public: vleYiBiao(YIBIAO_TYPE, QWidget *p = nullptr, const char * = nullptr) : QDialog(p) {} int exec() override { return 0; } };
 class vleOutWin : public QDialog { public: vleOutWin(OUT_TYPE, QWidget *p = nullptr, const char * = nullptr) : QDialog(p) {} int exec() override { return 0; } };
 class VLEProgramWnd { public: static int error(int, int, QWidget *) { return 0; } static int edit(int, QWidget *) { return 0; } };

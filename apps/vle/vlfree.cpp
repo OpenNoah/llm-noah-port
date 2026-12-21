@@ -33,6 +33,12 @@ void createDefautDir()
 
 // The lab's pictures: a name is a file path, else PICS_PATH/<name>.png (the vendor's
 // vleLoadPixmap).
+// The NK2 framework pictures (pics/np1000/nk2pub), loaded by name.
+QPixmap nk2LoadPixmap(const QString &name)
+{
+    return QPixmap(PICS_PATH + QStringLiteral("../nk2pub/") + name + QStringLiteral(".png"));
+}
+
 QPixmap vleLoadPixmap(const QString &name)
 {
     QPixmap pm(name);

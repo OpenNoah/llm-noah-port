@@ -18,6 +18,7 @@ NK2Dialog::NK2Dialog(QWidget *parent, const char *name, unsigned flags, bool mod
     QFont f = font();
     qt2SetPointSize(f, 12);
     setFont(f);
+    client()->setFont(f);   // the client area has its own font (the widgets in it do not see the dialog's)
 
     m_customBar = new MyToolBar(nullptr);   // never shown: only the buttons' owner
     m_customBar->hide();
@@ -160,6 +161,15 @@ int NK2Dialog::exec(bool maximized)
     if (maximized)
         showQpeMaximized();
     return QDialog::exec();
+}
+
+void NK2Dialog::applyFontToChildren()
+{
+    const QFont f = font();
+    const QList<QWidget *> kids = findChildren<QWidget *>();
+    for (QWidget *w : kids)
+        if (w->font() != f)
+            w->setFont(f);
 }
 
 // Qt 2 setCentralWidget: the widget fills the dialog's client area.

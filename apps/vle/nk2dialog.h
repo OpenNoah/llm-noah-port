@@ -31,6 +31,9 @@ public:
     MyToolBar *customBar() const { return m_customBar; }
     int buttonNo(WindowDecorationInterface::Button) const;
     void setCentralWidget(QWidget *);
+    // Under the application style sheet a widget does not take its parent's font (Qt 2 did):
+    // sets the dialog's font on every widget in it. Call after the widgets are created.
+    void applyFontToChildren();
     // The vendor's exec(bool): exec() with the window already shown maximized
     int exec(bool maximized);
     int exec() override { return exec(false); }

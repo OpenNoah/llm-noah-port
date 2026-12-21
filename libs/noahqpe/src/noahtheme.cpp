@@ -90,9 +90,19 @@ bool applyTheme(QApplication *app, const QString &nameIn)
         "  position: relative; left: -1px; }"
         "QScrollBar::down-arrow:vertical { image: %6; width: 7px; height: 4px;"
         "  position: relative; left: -1px; }"
-        "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: none; }")
+        "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: none; }"
+        // Qt 2 OThemeStyle: the tab pictures, the selection-coloured line edit frame, the
+        // check box pictures.
+        "QTabBar::tab { border-image: %7 4 4 4 4 stretch stretch; border-width: 4px; padding: 0px 7px;"
+        "  margin-top: 2px; min-height: 11px; }"
+        "QTabBar::tab:selected { border-image: %8 4 4 4 4 stretch stretch; margin-top: 0px; margin-bottom: -2px; }"
+        "QTabWidget::pane { border: 0px; border-top: 2px solid #b8c0c8; top: -2px; }"
+        "QLineEdit { border: 2px solid %9; padding: 0px; }"
+        "QCheckBox::indicator { width: 13px; height: 14px; image: %10; }"
+        "QCheckBox::indicator:checked { image: %11; }")
         .arg(pic("vscrollgroove"), pic("vscrollbutton_border"), pic("vscrollbuttondown_border"),
-             pic("scrollbutton_border"), pic("arrowup"), pic("arrowdown"));
+             pic("scrollbutton_border"), pic("arrowup"), pic("arrowdown"), pic("tab"), pic("tabdown"),
+             c.selectBackground.name(), pic("checkbox"), pic("checkboxdown"));
     app->setStyleSheet(app->styleSheet() + css);
     return true;
 }

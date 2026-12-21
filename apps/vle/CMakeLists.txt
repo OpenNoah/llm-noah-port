@@ -19,6 +19,9 @@ add_library(vlecore STATIC
     nk2skinbutton.cpp nk2skinbutton.h mytoolbar.cpp mytoolbar.h
     nk2dialog.cpp nk2dialog.h vletoolbox.cpp vletoolbox.h
     vlemainwindow.cpp vlemainwindow.h
+    nk2table.cpp nk2table.h nk2lineedit.cpp nk2lineedit.h vllineedit.cpp vllineedit.h
+    vlkeyboardpanel.cpp vlkeyboardpanel.h vletablabel.cpp vletablabel.h
+    vlexianglabel.cpp vlexianglabel.h vledianzu.cpp vledianzu.h qt2widgets.h
     dialogs_pending.h qt2compat.h
 )
 target_include_directories(vlecore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/compat")

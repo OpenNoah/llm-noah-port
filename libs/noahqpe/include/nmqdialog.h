@@ -32,6 +32,8 @@ public:
     void setBackgroundPixmap(const QPixmap &pm);
     NMTitleBar *titleBarWidget() const { return bar_; }
     void setClientSize(int w, int h);
+    // Qt 2: a dialog moved before it is shown is not centred over its parent.
+    void moveTo(int x, int y) { move(x, y); placed_ = true; }
     QSize clientSize() const;
     // Qt/Embedded's showMaximized() with the device decoration: the client area fills the
     // screen below the title strip (title at the top edge, the borders off screen). On a
