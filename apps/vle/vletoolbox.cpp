@@ -30,8 +30,8 @@ const E_CREATE_KEY VLEToolBox::OBJECT_CREATE_VALUES[8][9] = {
     { E_KEY_1000, E_KEY_2000, (E_CREATE_KEY)-1 }
 };
 
-/* rodata 0x5D2354, right after OBJECT_CREATE_VALUES: each menu's width. */
-static const int s_popWidths[8] = { 106, 106, 106, 106, 82, 140, 106, 106 };
+/* each menu's width (the RE source read { 106, 106, 106, 106, 82, 140, 106, 106 } at rodata 0x5D2354; the device draws these) */
+static const int s_popWidths[8] = { 106, 106, 106, 118, 82, 106, 106, 82 };   /* measured against the device */
 
 const char* VLEToolBox::POP_MENU_TEXTS[8][9] = {
     { "\xb8\xc9\xb5\xe7\xb3\xd8",                 /* 干电池 */

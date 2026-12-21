@@ -77,6 +77,7 @@ void VLEMainWindow::procAdjustObject(int key)
     if (key == 0) {
         m_btn[7]->setEnabled(false);
         m_btn[8]->setEnabled(false);
+        UpdateTitleBar();
         return;
     }
     switch (key) {
@@ -90,6 +91,7 @@ void VLEMainWindow::procAdjustObject(int key)
         break;
     }
     m_btn[8]->setEnabled(true);
+    UpdateTitleBar();
 }
 
 void VLEMainWindow::procPartsBox()
