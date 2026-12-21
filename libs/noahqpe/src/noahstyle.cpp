@@ -169,6 +169,17 @@ void ThemeStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt, QPa
         winShades(p, opt->rect, g.midlight, g.shadow, g.light, g.dark);
         return;
     }
+    case PE_FrameTabWidget: {
+        // OThemeStyle: the pane is a 2 pixel frame under the page (the page covers the whole pane).
+        p->setPen(Qt::NoPen);
+        p->setBrush(QColor(190, 197, 202));
+        const QRect r = opt->rect;
+        p->drawRect(r.x(), r.y(), r.width(), 2);
+        p->drawRect(r.x(), r.bottom() - 1, r.width(), 2);
+        p->drawRect(r.x(), r.y(), 2, r.height());
+        p->drawRect(r.right() - 1, r.y(), 2, r.height());
+        return;
+    }
     default:
         QProxyStyle::drawPrimitive(pe, opt, p, w);
     }

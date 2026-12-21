@@ -96,7 +96,6 @@ bool applyTheme(QApplication *app, const QString &nameIn)
         "QTabBar::tab { border-image: %7 4 4 4 4 stretch stretch; border-width: 4px; padding: 0px 7px;"
         "  margin-top: 2px; min-height: 11px; }"
         "QTabBar::tab:selected { border-image: %8 4 4 4 4 stretch stretch; margin-top: 0px; margin-bottom: -2px; }"
-        "QTabWidget::pane { border: 0px; border-top: 2px solid #b8c0c8; top: -2px; }"
         "QLineEdit { border: 2px solid %9; padding: 0px; }"
         "QCheckBox::indicator { width: 13px; height: 14px; image: %10; }"
         "QCheckBox::indicator:checked { image: %11; }")

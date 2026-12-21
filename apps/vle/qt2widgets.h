@@ -105,4 +105,66 @@ inline void Qt2Header::setLabel(int section, const QString &s)
 inline void Qt2Header::hide() { m_t->hHeader()->hide(); }
 inline void Qt2Header::show() { m_t->hHeader()->show(); }
 
+
+#include <QShortcut>
+#include <QKeySequence>
+
+// QAccel: key accelerators of a widget (the id is the key).
+class QAccel : public QObject
+{
+public:
+    explicit QAccel(QWidget *w) : QObject(w), m_w(w) {}
+    int insertItem(int key)
+    {
+        auto *sc = new QShortcut(QKeySequence(key), m_w);
+        m_items.insert(key, sc);
+        if (key == Qt::Key_Enter)   // the host's Return key stands in for the keypad Enter
+            m_items.insert(-key, new QShortcut(QKeySequence(Qt::Key_Return), m_w));
+        return key;
+    }
+    void connectItem(int id, const QObject *receiver, const char *member)
+    {
+        for (int k : { id, -id })
+            if (QShortcut *sc = m_items.value(k))
+                connect(sc, SIGNAL(activated()), receiver, member);
+    }
+
+private:
+    QWidget *m_w;
+    QHash<int, QShortcut *> m_items;
+};
+
+#include <QAbstractButton>
+#include <QButtonGroup>
+#include <QSlider>
+
+// Qt 2's QButtonGroup used as a plain object: insert() numbers the buttons from 0, setButton()
+// checks one, selected() is the checked one.
+class Qt2ButtonGroup : public QButtonGroup
+{
+public:
+    explicit Qt2ButtonGroup(QObject *parent = nullptr) : QButtonGroup(parent) {}
+    int insert(QAbstractButton *b) { int id = buttons().size(); addButton(b, id); return id; }
+    void setButton(int id) { if (QAbstractButton *b = button(id)) b->setChecked(true); }
+    QAbstractButton *selected() const { return checkedButton(); }
+};
+
+// Qt 2's QSlider(minValue, maxValue, pageStep, value, orientation, parent).
+class Qt2Slider : public QSlider
+{
+public:
+    enum TickSetting { NoMarks = 0, Above = 1, Below = 2, Both = 3 };
+    Qt2Slider(int minV, int maxV, int pageStep, int value, Qt::Orientation o, QWidget *parent = nullptr)
+        : QSlider(o, parent)
+    {
+        setRange(minV, maxV);
+        setPageStep(pageStep);
+        setValue(value);
+    }
+    void setTickmarks(TickSetting t)
+    {
+        setTickPosition(t == Below ? TicksBelow : t == Above ? TicksAbove : t == Both ? TicksBothSides : NoTicks);
+    }
+};
+
 #endif

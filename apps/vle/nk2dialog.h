@@ -30,6 +30,11 @@ public:
     void resetCaption();
     MyToolBar *customBar() const { return m_customBar; }
     int buttonNo(WindowDecorationInterface::Button) const;
+    // The vendor's width() and height(): the client size asked for (Qt 2 sizes exclude the
+    // decoration, and the client widget has no final size before the dialog is shown).
+    void setClientSize(int w, int h) { m_cw = w; m_ch = h; NMQDialog::setClientSize(w, h); }
+    int clientWidth() const { return m_cw; }
+    int clientHeight() const { return m_ch; }
     void setCentralWidget(QWidget *);
     // Under the application style sheet a widget does not take its parent's font (Qt 2 did):
     // sets the dialog's font on every widget in it. Call after the widgets are created.
@@ -47,10 +52,13 @@ private slots:
 
 protected:
     void keyPressEvent(QKeyEvent *) override;
+    void showEvent(QShowEvent *) override;
     void resizeEvent(QResizeEvent *) override;
 
 private:
     unsigned m_flags;
+    int m_cw = 0, m_ch = 0;
+    bool m_fontApplied = false;
     int m_btnBase = 0;
     MyToolBar *m_customBar;
     QString m_caption;

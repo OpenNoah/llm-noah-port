@@ -22,6 +22,9 @@ add_library(vlecore STATIC
     nk2table.cpp nk2table.h nk2lineedit.cpp nk2lineedit.h vllineedit.cpp vllineedit.h
     vlkeyboardpanel.cpp vlkeyboardpanel.h vletablabel.cpp vletablabel.h
     vlexianglabel.cpp vlexianglabel.h vledianzu.cpp vledianzu.h qt2widgets.h
+    vlecellset.cpp vleoutwin.cpp vleyibiao.cpp vleyibiaopan.cpp vlebulbchoice.cpp vlebaoxiansi.cpp
+    vlejidianqi.cpp vlexianquancitie.cpp vleqiegecilixian.cpp vlefadianji.cpp vleheihezi.cpp
+    vleinputpassword.cpp vlcolorlabel.cpp vlcolordialog.cpp colorpanelbutton.cpp
     dialogs_pending.h qt2compat.h
 )
 target_include_directories(vlecore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/compat")

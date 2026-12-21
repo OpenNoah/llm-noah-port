@@ -47,6 +47,16 @@ typedef QPolygon QPointArray;
 #define FALSE false
 #endif
 
+// Qt 2 setBackgroundColor()/backgroundColor() of a widget.
+inline void qt2SetBg(QWidget *w, const QColor &c)
+{
+    QPalette p = w->palette();
+    p.setColor(QPalette::Window, c);
+    w->setPalette(p);
+    w->setAutoFillBackground(true);
+}
+inline QColor qt2Bg(const QWidget *w) { return w->palette().color(QPalette::Window); }
+
 class QCString : public QByteArray {
 public:
     QCString() {}

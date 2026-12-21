@@ -163,6 +163,15 @@ int NK2Dialog::exec(bool maximized)
     return QDialog::exec();
 }
 
+void NK2Dialog::showEvent(QShowEvent *e)
+{
+    if (!m_fontApplied) {
+        m_fontApplied = true;
+        applyFontToChildren();
+    }
+    NMQDialog::showEvent(e);
+}
+
 void NK2Dialog::applyFontToChildren()
 {
     const QFont f = font();
