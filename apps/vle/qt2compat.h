@@ -131,17 +131,24 @@ public:
     }
     void setItemChecked(int id, bool on)
     {
-        for (QAction *a : ids_) if (a->data().toInt() == id) { a->setCheckable(true); a->setChecked(on); }
+        // Qt 2 reserves the check column for every item once one item is checkable.
+        for (QAction *a : ids_) a->setCheckable(true);
+        for (QAction *a : ids_) if (a->data().toInt() == id) a->setChecked(on);
     }
     void setItemEnabled(int id, bool on)
     {
         for (QAction *a : ids_) if (a->data().toInt() == id) a->setEnabled(on);
     }
     void clearItems() { QMenu::clear(); ids_.clear(); }
-    // -1 when dismissed (Qt 2 returned -1)
+    // -1 when dismissed (Qt 2 returned -1). The device's popup frame sits 2 pixels right and
+    // 1 pixel below Qt 6's for the same position.
     int exec(const QPoint &pos, int = 0)
     {
-        QAction *a = QMenu::exec(pos);
+        bool any = false;
+        for (QAction *c : ids_) any = any || c->isCheckable();
+        if (any)
+            for (QAction *c : ids_) c->setCheckable(true);   // the check column is shared
+        QAction *a = QMenu::exec(pos + QPoint(2, 1));
         return a ? a->data().toInt() : -1;
     }
 private:

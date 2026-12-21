@@ -392,7 +392,7 @@ void VLEMainWindow::procTitleButtonClicked()
                 }
             }
         }
-        const int id = m_menu[i]->exec(client()->mapToGlobal(s_menuPos[i]), 0);
+        const int id = m_menu[i]->exec(mapToGlobal(s_menuPos[i]), 0);
         if (id < 0)
             return;
         m_canvas->stop();

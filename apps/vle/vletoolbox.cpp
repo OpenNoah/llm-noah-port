@@ -153,14 +153,16 @@ int VLEToolBox::procPopButtonClicked(long i)
             m_menu[i]->insertItem(QIcon(pix), GB(*t), int(j));
         }
     }
+    // the vendor passes screen coordinates: the screen origin is the window's top-left
+    // (the title bar), the window's coordinates are the parent's, plus nothing
     QPoint pt(s_btnRect[i + 1].right() + 2 + x(), s_btnRect[i + 1].bottom() + y());
     int w = m_menu[i]->sizeHint().width();
     int r;
     if (unsigned(pt.x() + w) <= 320) {
-        r = m_menu[i]->exec(parentWidget()->mapToGlobal(pt), 0);
+        r = m_menu[i]->exec(window()->mapToGlobal(pt), 0);
     } else {
         pt.setX(pt.x() - width() - w);
-        r = m_menu[i]->exec(parentWidget()->mapToGlobal(pt), 0);
+        r = m_menu[i]->exec(window()->mapToGlobal(pt), 0);
     }
     if (r >= 0) {
         emit setKey(OBJECT_CREATE_VALUES[i][r]);

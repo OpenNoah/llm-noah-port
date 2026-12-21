@@ -27,6 +27,7 @@
 #include <QString>
 #include <QCoreApplication>
 #include "qt2compat.h"
+#include "str32.h"
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
@@ -124,7 +125,7 @@ void dingyibl(int i, int type)
      * Types without a case define nothing. */
     switch (type) {
     case 1: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -146,7 +147,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 4: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -156,7 +157,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 6: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -178,7 +179,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 12: {
-        QString& nm = *(QString*)(void*)(fact_hdbzq + i * 56);
+        const QString& nm = *(Str32*)(void*)(fact_hdbzq + i * 56);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".lu";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xd7\xf3\xb5\xe7\xd1\xb9");   /* " 左电压" */
@@ -224,7 +225,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 13: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -246,7 +247,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 14: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -268,7 +269,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 21: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -290,7 +291,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 22: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -312,7 +313,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 23: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -334,7 +335,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 24: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -356,7 +357,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 25: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -378,7 +379,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 53: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -400,7 +401,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 55: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -422,7 +423,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 61: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -444,7 +445,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 51: {
-        QString& nm = *(QString*)(void*)(fact_06_3abiao + i * 36);
+        const QString& nm = *(Str32*)(void*)(fact_06_3abiao + i * 36);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -466,7 +467,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 52: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -488,7 +489,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 62: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -510,7 +511,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 41: {
-        QString& nm = *(QString*)(void*)(fact_3_15vbiao + i * 36);
+        const QString& nm = *(Str32*)(void*)(fact_3_15vbiao + i * 36);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -532,7 +533,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 2: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".u";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
@@ -554,7 +555,7 @@ void dingyibl(int i, int type)
         break;
     }
     case 5: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * 78);
+        const QString& nm = *(Str32*)(void*)(fact_two_obj + i * 78);
         myallbl.num++;
         myallbl.b[myallbl.num - 1].name = nm + ".i";
         myallbl.b[myallbl.num - 1].text = nm + GB("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */

@@ -128,8 +128,15 @@ QSize ThemeStyle::sizeFromContents(ContentsType type, const QStyleOption *opt, c
     int h = 0;
     if (mi->checked)
         h = checkMark.isNull() ? offset + 16 : checkMark.height() + offset;
-    if (!mi->icon.isNull())
-        h = qMax(h, mi->maxIconWidth + offset);
+    if (!mi->icon.isNull()) {
+        // The vendor sizes an item by the height of its picture; Qt 6 passes the widest icon
+        // (scaled to the style's icon size).
+        int ih = mi->maxIconWidth;
+        const QList<QSize> sizes = mi->icon.availableSizes();
+        if (!sizes.isEmpty())
+            ih = sizes.first().height();
+        h = qMax(h, ih + offset);
+    }
     h = qMax(h, mi->fontMetrics.height() + offset);
 
     // Text width (QMenu passes the text width plus the tab width) +
@@ -139,9 +146,9 @@ QSize ThemeStyle::sizeFromContents(ContentsType type, const QStyleOption *opt, c
     if (mi->text.contains(QLatin1Char('\t')))
         wd += kTabSpacing;
     if (maxpmw)
-        wd += maxpmw + 6;
+        wd += maxpmw + 2;   // 4 narrower than Qt's own, measured against the device
     if (maxpmw < kCheckMarkWidth)
-        wd += kCheckMarkWidth - maxpmw;
+        wd += kCheckMarkWidth - maxpmw + 6;   // measured against the device: the 20 px check column
     wd += kCheckMarkHMargin;
     wd += kRightBorder;
     return QSize(wd, h);
@@ -237,7 +244,7 @@ void ThemeStyle::drawControl(ControlElement ce, const QStyleOption *opt, QPainte
         const QIcon::Mode mode = dis ? QIcon::Disabled : act ? QIcon::Active : QIcon::Normal;
         const QPixmap pm = mi->icon.pixmap(mi->maxIconWidth > 0 ? mi->maxIconWidth : 16, mode);
         QRect pmr(QPoint(0, 0), pm.deviceIndependentSize().toSize());
-        pmr.moveCenter(QRect(x, y, checkcol, h).center());
+        pmr.moveCenter(QRect(x - 2, y, checkcol, h).center());   // measured against the device
         p->drawPixmap(pmr.topLeft(), pm);
     } else if (mi->checked && !dis && !checkMark.isNull()) {
         const int mw = checkcol + kItemFrame, mh = h - 2 * kItemFrame;
@@ -245,7 +252,7 @@ void ThemeStyle::drawControl(ControlElement ce, const QStyleOption *opt, QPainte
                       y + kItemFrame + (mh - checkMark.height()) / 2, checkMark);
     }
 
-    const int xm = kItemFrame + checkcol + kThemeItemHMargin;
+    const int xm = kItemFrame + checkcol + kThemeItemHMargin - (mi->icon.isNull() ? 0 : 4);
     QString s = mi->text;
     const int flags = Qt::AlignVCenter | Qt::TextShowMnemonic | Qt::TextDontClip | Qt::TextSingleLine;
     const int m = kThemeItemVMargin;
