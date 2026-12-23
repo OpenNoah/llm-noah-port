@@ -5,3 +5,7 @@ compile_commands.json
 .cache/
 __pycache__/
 /assets/
+
+# Windows build and deployment output (deploy-win holds vendor files)
+/deploy-win/
+/main.obj
